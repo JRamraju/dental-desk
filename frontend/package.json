@@ -9,6 +9,8 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
+    "desktop:frontend": "powershell -NoProfile -ExecutionPolicy Bypass -File ../tools/desktop/start-frontend.ps1",
+    "desktop:dev": "powershell -NoProfile -ExecutionPolicy Bypass -File ../tools/desktop/start-desktop.ps1",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint . module_layers",

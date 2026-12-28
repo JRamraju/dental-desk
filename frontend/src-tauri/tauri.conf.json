@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Dental Desk",
+  "version": "2.0.0",
+  "identifier": "com.dentaldesk.localdev",
+  "build": {
+    "devUrl": "http://127.0.0.1:3000",
+    "frontendDist": "http://127.0.0.1:3000",
+    "beforeBuildCommand": "node -e \"throw new Error('Phase 03 is development-only; standalone packaging is not configured yet')\""
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}
