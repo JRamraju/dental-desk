@@ -1,7 +1,7 @@
 # Phase 02 — Windows frontend test triage
 
-Status: browser sign-in and dashboard confirmed by owner. Automated suite remains red.
-Latest report: 233 test files, 162 passed, 71 failed; 909 of 938 collected tests passed, 29 failed. 60 files failed collection resolving relative imports through frontend/module_layers. Two further executed assertions explicitly failed reading files through that path. Do not treat the executed-test pass rate as coverage.
+Initial status: browser sign-in and dashboard confirmed by owner. The initial automated suite was red.
+Initial report: 233 test files, 162 passed, 71 failed; 909 of 938 collected tests passed, 29 failed. 60 files failed collection resolving relative imports through frontend/module_layers. Two further executed assertions explicitly failed reading files through that path. Do not treat the executed-test pass rate as coverage.
 
 Git tracks frontend/module_layers as a symbolic link to ../backend/app/modules (mode 120000). Windows Git checkouts without symlink support can materialize this as a plain text file. Restore the tracked link using tools/desktop/repair-module-layers.ps1, preferably from an elevated PowerShell if needed. No module copy, test skips, or weakened authentication.
 
@@ -27,3 +27,28 @@ Remove-Item Env:DENTALPIN_VITEST_HOST_ONLY
 ```
 
 Retain the full-layer result as integration evidence. Do not call Phase 02 complete on the basis of this static change; verify the CI-style run on Windows and independently investigate remaining full-layer failures. If CI-style failures persist, compare Node 22 and lockfile resolution in an isolated checkout. No tests skipped or assertions relaxed.
+
+## Verified CI-style baseline — 2026-12-28
+
+Owner supplied the final Vitest JSON report after the host-only and Node Web Storage compatibility instructions. Parsed the entire JSON: success=true, 233 unique test files all passed, 545 nested suites reported passed, 1,245 individual assertions all passed; zero failed, pending or todo tests. Approximate elapsed time from report timestamps: 303.45 seconds. SHA-256 of supplied report: 52e6fa051798bfbed6dae431b5092a6cd87487ec5291b011c16fd41c1f0bf8c7. Source revision for the test-mode change: 2ece7aaafbb4101981a7b667fb8dde85e09efc16. Local lockfile bytes were not available for remote verification.
+
+Reproduce in a dedicated PowerShell terminal from frontend (stop the dev server first):
+
+```powershell
+$previousNodeOptions = $env:NODE_OPTIONS
+$previousHostOnly = $env:DENTALPIN_VITEST_HOST_ONLY
+try {
+    $env:DENTALPIN_VITEST_HOST_ONLY = '1'
+    # Node 26: disable native Web Storage in the simulated browser tests.
+    $env:NODE_OPTIONS = "$previousNodeOptions --no-experimental-webstorage".Trim()
+    pnpm exec vitest run --reporter=json --outputFile="$env:TEMP\dental-vitest-final.json"
+    if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed.' }
+} finally {
+    $env:NODE_OPTIONS = $previousNodeOptions
+    $env:DENTALPIN_VITEST_HOST_ONLY = $previousHostOnly
+}
+```
+
+This verifies the frontend unit suite in the upstream-style mocked environment, not every live module or desktop integration. The earlier full-layer run (37 failing assertions) is retained as separate evidence; investigate real module interactions in the later compatibility and verification phases. The JSON report does not establish that all stderr warnings disappeared. No backend automated suite or installer verification is claimed.
+
+Phase 02 acceptance: native browser startup, authentication and owner-reported manual smoke checks are successful; frontend unit baseline passes. Final reproducibility item: owner must commit the locally generated frontend/pnpm-lock.yaml and frontend/pnpm-workspace.yaml, not frontend/modules.json or environment secrets. These pnpm files are absent from remote main at the time of this entry. Phase 03 begins after owner review. Keep Nuxt SSR, FastAPI and PostgreSQL unchanged; Tauri native shell first, service lifecycle and packaging later.
