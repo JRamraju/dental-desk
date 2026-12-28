@@ -61,3 +61,16 @@ First Rust resolution/compilation requires network access. The shell uses the in
 - Once verified, commit only the generated Cargo.lock and any reviewed fixes. Keep frontend/modules.json, backend/.env, node_modules, .venv and target out of commits.
 
 The desktop-only launcher configuration is a decision for this phase, not the final packaged architecture.
+
+## Readiness troubleshooting
+
+Owner's first launch: Nuxt compiled with all 56 layers, Tauri CLI 2.13.1 ran, backend readiness request succeeded, but the first Nuxt setup API request timed out at 15 seconds before cargo tauri dev. The exact cause is not established. The launcher now checks both listeners are loopback-only, checks backend readiness and the direct backend setup API separately, and retries the Nuxt proxy check with a longer per-attempt timeout. Local readiness requests bypass system proxy settings and do not follow redirects. HTTP 200 JSON remains mandatory; failed checks do not launch the desktop. No application source, authentication, ports or dependency changes. Keep both services running in separate terminals.
+
+If a check fails, run these in another ordinary PowerShell (no credentials required):
+
+```powershell
+curl.exe --noproxy "*" --max-time 30 -i http://127.0.0.1:8000/api/v1/auth/setup/status
+curl.exe --noproxy "*" --max-time 60 -i http://127.0.0.1:3000/api/v1/auth/setup/status
+```
+
+Inspect the corresponding FastAPI and Nuxt logs. Do not share tokens or cookies. The Windows retry implementation still needs runtime verification.
