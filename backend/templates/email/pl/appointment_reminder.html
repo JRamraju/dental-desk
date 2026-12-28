@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Przypomnienie o wizycie - {{ clinic_name }}{% endblock %}
+
+{% block content %}
+<h2>Dzień dobry, {{ patient_name }}!</h2>
+
+<p>Przypominamy o zaplanowanej wizycie:</p>
+
+<div class="info-box">
+    <div class="info-row">
+        <div style="flex: 1;">
+            <div class="label">Data</div>
+            <div class="value">{{ appointment_date }}</div>
+        </div>
+        <div style="flex: 1;">
+            <div class="label">Godzina</div>
+            <div class="value">{{ appointment_time }}</div>
+        </div>
+    </div>
+    {% if professional_name %}
+    <div class="info-row">
+        <div>
+            <div class="label">Specjalista</div>
+            <div class="value">{{ professional_name }}</div>
+        </div>
+    </div>
+    {% endif %}
+    {% if cabinet_name %}
+    <div class="info-row">
+        <div>
+            <div class="label">Gabinet</div>
+            <div class="value">{{ cabinet_name }}</div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="alert alert-info">
+    <strong>Pamiętaj:</strong> prosimy o przybycie 10 minut przed wizytą.
+</div>
+
+<p>Jeśli nie możesz przyjść, prosimy o wcześniejszą informację, abyśmy mogli zaproponować ten termin innemu pacjentowi.</p>
+
+{% if clinic_phone %}
+<div class="button-container">
+    <a href="tel:{{ clinic_phone }}" class="button">Potwierdź obecność</a>
+</div>
+{% endif %}
+
+<p>Do zobaczenia!</p>
+{% if checkin_url %}
+<div class="button-container">
+    <a href="{{ checkin_url }}" class="button">Zamelduj się</a>
+</div>
+{% endif %}
+
+{% if calendar_google_url %}
+<div class="button-container">
+    <a class="button" href="{{ calendar_google_url }}">Dodaj do mojego kalendarza</a>
+    <p>W przypadku Kalendarza Apple i programu Outlook otwórz załączony plik .ics.</p>
+</div>
+{% endif %}
+{% if appointment_cancel_url or appointment_change_url %}
+<div class="button-container">
+    {% if appointment_change_url %}<a class="button" style="display:inline-block;margin:4px 8px 4px 0;" href="{{ appointment_change_url }}">Zmień termin wizyty</a>{% endif %}
+    {% if appointment_cancel_url %}<a class="button" style="display:inline-block;margin:4px 8px 4px 0;" href="{{ appointment_cancel_url }}">Odwołaj wizytę</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,285 @@
+{
+  "notifications": {
+    "appointmentCalendar": "Ajouter un rendez-vous à l’agenda depuis un e-mail",
+    "appointmentCalendarHelp": "Joindre un fichier .ics et proposer un lien Google Agenda dans les confirmations et rappels. Les annulations incluent un fichier d’annulation.",
+    "conversation": {
+      "awaitingManual": "En attente d’envoi manuel",
+      "manuallySent": "Envoi déclaré par le personnel",
+      "consent": "Consentement à WhatsApp enregistré",
+      "consentHelp": "Activez cette option une fois que le patient a donné son consentement.",
+      "title": "Conversation WhatsApp",
+      "empty": "Aucun message pour le moment.",
+      "placeholder": "Écrivez une réponse…",
+      "replyError": "Impossible d'envoyer la réponse",
+      "windowClosed": "La fenêtre de 24h est fermée. Utilisez un modèle pour rouvrir la conversation.",
+      "send": "Envoyer"
+    },
+    "pushSubscribe": {
+      "title": "Rappels de rendez-vous",
+      "clinicLine": "{clinic} souhaite vous envoyer des rappels de rendez-vous.",
+      "enable": "Activer les notifications",
+      "enabled": "Notifications activées. Vous pouvez fermer cette page.",
+      "denied": "Autorisation du navigateur refusée. Activez les notifications dans les paramètres du navigateur et réessayez.",
+      "unsupported": "Ce navigateur ne prend pas en charge les notifications push.",
+      "invalid": "Ce lien est invalide ou expiré. Demandez-en un nouveau à la clinique.",
+      "error": "Impossible d'activer les notifications. Réessayez."
+    },
+    "templateEditor": {
+      "bookingConfirmation": "Online request: confirm by email",
+      "bookingRejection": "Online request: declined",
+      "bookingStaffAlert": "Confirmed online request (staff)",
+      "bookingReceived": "Online request received",
+      "title": "Modèles",
+      "description": "Modifiez les messages de notification du cabinet.",
+      "type": "Type de message",
+      "channelLabel": "Canal",
+      "language": "Langue du modèle",
+      "channel": {
+        "email": "E-mail",
+        "whatsapp": "WhatsApp",
+        "sms": "SMS",
+        "push": "Push web"
+      },
+      "content": "Texte du message",
+      "custom": "Texte du cabinet",
+      "system": "Texte système",
+      "noSystem": "Aucun texte système",
+      "manualOnly": "Le texte est modifiable lorsque le cabinet utilise WhatsApp manuel. Gérez les modèles approuvés dans les réglages du fournisseur.",
+      "readOnlyChannel": "Ce canal est en lecture seule.",
+      "readOnlyPermission": "Vous pouvez uniquement consulter ce modèle.",
+      "overrideHint": "Pour utiliser votre texte, saisissez-le ci-dessous et enregistrez.",
+      "field": {
+        "subject": "Objet",
+        "body_html": "Corps HTML",
+        "body_text": "Texte brut"
+      },
+      "restore": "Rétablir le texte par défaut",
+      "restoreConfirm": "Supprimer le texte du cabinet pour ce type, ce canal et cette langue ?",
+      "restoreWithoutDefault": "Cette variante ne dispose pas de texte système. Si vous retirez le texte du cabinet, elle restera sans modèle.",
+      "preview": "Aperçu",
+      "sampleOnly": "Utilise des données fictives.",
+      "refreshPreview": "Actualiser l’aperçu",
+      "expandPreview": "Agrandir",
+      "previewDefault": "Afficher le texte par défaut",
+      "noPreview": "Aucun texte à afficher.",
+      "fallbackLocale": "Texte par défaut disponible en {language}.",
+      "omitOptional": "Omettre les valeurs facultatives",
+      "variables": "Variables disponibles",
+      "optional": "facultatif",
+      "exampleList": "Liste de lignes",
+      "insert": "Insérer {variable}",
+      "requestError": "Impossible de terminer cette opération. Réessayez.",
+      "retry": "Réessayer",
+      "discard": "Abandonner les modifications non enregistrées ?",
+      "saved": "Modèle enregistré.",
+      "restored": "Texte du cabinet supprimé.",
+      "errors": {
+        "unknown_variable": "Variable inconnue {variable} à la ligne {line}.",
+        "invalid_jinja": "Syntaxe invalide à la ligne {line}.",
+        "unsupported_syntax": "Syntaxe non prise en charge à la ligne {line}. Utilisez les variables, les conditions ou les listes disponibles.",
+        "missing_value": "Une valeur manque dans l’exemple. Ajoutez une condition ou une valeur de remplacement.",
+        "render_error": "Impossible de générer ce texte avec les données fictives.",
+        "whatsapp_length": "Le texte obtenu doit contenir de 1 à 4 096 caractères.",
+        "invalid_subject": "Utilisez un objet d’une seule ligne de 255 caractères maximum.",
+        "required": "Saisissez le corps du message.",
+        "too_long": "Limitez le texte à 24 000 caractères."
+      },
+      "variable": {
+        "patient_name": "Nom du patient",
+        "clinic_name": "Nom du cabinet",
+        "locale": "Code de langue",
+        "clinic_phone": "Téléphone du cabinet",
+        "clinic_address": "Adresse du cabinet",
+        "appointment_date": "Date du rendez-vous",
+        "appointment_time": "Heure du rendez-vous",
+        "professional_name": "Nom du praticien",
+        "cabinet_name": "Salle",
+        "treatment_type": "Type de traitement",
+        "clinic_hours": "Horaires du cabinet",
+        "cancellation_reason": "Motif de l’annulation",
+        "checkin_url": "Lien d’enregistrement de l’arrivée",
+        "public_url": "Lien public du devis",
+        "budget_number": "Numéro du devis",
+        "budget_date": "Date du devis",
+        "treatments": "Lignes du devis",
+        "subtotal": "Sous-total",
+        "total": "Total",
+        "discount_amount": "Montant de la remise",
+        "validity_days": "Durée de validité en jours",
+        "notes": "Notes au patient",
+        "custom_message": "Message de l’équipe",
+        "accepted_date": "Date d’acceptation",
+        "milestone_days": "Jours écoulés depuis l’envoi",
+        "valid_until": "Valide jusqu’au",
+        "invoice_number": "Numéro de facture",
+        "invoice_date": "Date de facturation",
+        "due_date": "Échéance du paiement",
+        "items": "Lignes de facture",
+        "total_discount": "Remise totale",
+        "total_tax": "Total des taxes",
+        "balance_due": "Solde dû",
+        "billing_name": "Nom de facturation",
+        "reason": "Motif du rappel",
+        "due_month": "Mois du rappel",
+        "confirm_url": "Confirmation link",
+        "expires_minutes": "Minutes to confirm",
+        "expires_hours": "Hours to confirm",
+        "rejection_message": "Message from the clinic"
+      }
+    },
+    "careWithoutConsent": {
+      "label": "Send appointment notices without signed consent",
+      "help": "Allows sending appointment confirmation, reminder, and cancellation notices (date, time, and how to cancel only) to patients without signed consent. Commercial messages still require consent. Always respects Do Not Contact and patient opt-outs. Confirm with your DPO before enabling."
+    },
+    "messages": {
+      "nav": "Messages",
+      "tabTitle": "Messages",
+      "title": "Messages",
+      "description": "Journal des messages sortants par e-mail, WhatsApp, SMS et push.",
+      "loadError": "Impossible de charger les messages.",
+      "empty": "Aucun message ne correspond aux filtres actuels.",
+      "channels": {
+        "email": "E-mail",
+        "whatsapp": "WhatsApp",
+        "sms": "SMS",
+        "push": "Push web"
+      },
+      "directions": {
+        "all": "Toutes les directions",
+        "outbound": "Sortants",
+        "inbound": "Entrants"
+      },
+      "statuses": {
+        "received": "Reçu"
+      },
+      "templates": {
+        "reply": "Réponse de conversation",
+        "inbound": "Message entrant",
+        "booking_staff_alert": "Demande en ligne confirmée (équipe)"
+      },
+      "origin": {
+        "manual": "Manuel",
+        "inbound": "Réponse du patient"
+      },
+      "events": {
+        "appointment_scheduled": "Appointment scheduled",
+        "appointment_cancelled": "Appointment cancelled",
+        "scheduler_appointment_reminder": "Automatic reminder",
+        "patient_created": "New patient",
+        "budget_sent": "Estimate sent",
+        "budget_accepted": "Estimate accepted",
+        "budget_reminder_sent": "Estimate reminder",
+        "invoice_sent": "Invoice sent"
+      },
+      "counters": {
+        "failed30d": "Échoués (30 derniers jours)",
+        "pendingNow": "En attente",
+        "skippedConsent30d": "Ignorés par consentement (30 jours)"
+      },
+      "shortcuts": {
+        "all": "Tous",
+        "failed": "Échoués",
+        "pending": "En attente",
+        "skippedConsent": "Ignorés par consentement"
+      },
+      "filters": {
+        "allChannels": "All channels",
+        "allStatuses": "All statuses",
+        "allTemplates": "All message types",
+        "channel": "Channel",
+        "status": "Status",
+        "template": "Message type",
+        "direction": "Direction",
+        "dateFrom": "From date",
+        "dateTo": "To date",
+        "searchPatient": "Search patient or address…",
+        "clear": "Clear filters"
+      },
+      "columns": {
+        "date": "Date",
+        "channel": "Channel",
+        "patient": "Patient",
+        "recipient": "Recipient",
+        "template": "Message type",
+        "status": "Status",
+        "attempts": "Attempts",
+        "origin": "Origin",
+        "actions": "Actions"
+      },
+      "actions": {
+        "retry": "Réessayer",
+        "cancel": "Annuler",
+        "viewDetail": "Voir le détail",
+        "reload": "Recharger",
+        "retrySuccess": "Message queued for retry.",
+        "retrySkipped": "Message skipped under current consent or delivery rules.",
+        "retryError": "Could not retry the message.",
+        "cancelSuccess": "Pending message cancelled.",
+        "cancelError": "Could not cancel the message.",
+        "retryDuplicateTitle": "Confirmer une nouvelle tentative avec risque de doublon",
+        "retryDuplicateDescription": "Ce message comporte déjà des informations d’envoi ou a été interrompu en cours d’envoi. Réessayer peut entraîner un envoi en double au patient.",
+        "retryDuplicateConfirm": "Réessayer quand même"
+      },
+      "pagination": {
+        "summary": "{count} messages · Page {page} sur {totalPages}",
+        "previous": "Précédent",
+        "next": "Suivant"
+      },
+      "skipReasons": {
+        "do_not_contact": "Patient marked as do not contact",
+        "patient_opted_out": "Blocked by patient communication preferences",
+        "patient_opted_out_email": "Patient disabled email notifications",
+        "patient_opted_out_whatsapp": "Patient disabled WhatsApp notifications",
+        "patient_opted_out_sms": "Patient disabled SMS notifications",
+        "patient_opted_out_push": "Patient disabled push notifications",
+        "patientOptedOutOfType": "Patient opted out of {type}",
+        "verified_consent_required": "No verified consent for this channel or destination",
+        "whatsapp_consent_required": "Recorded WhatsApp consent is required",
+        "no_contact_address": "Patient has no contact address for this channel",
+        "invalid_contact_address": "Patient contact address is not valid for this channel",
+        "channel_not_configured": "Channel is not configured for this clinic",
+        "disabled_at_clinic_level": "Message type disabled in clinic settings",
+        "manual_send_required": "Clinic requires manual sending for this type",
+        "whatsapp_template_not_approved": "No approved WhatsApp template for this language",
+        "whatsapp_session_closed": "WhatsApp 24-hour session window is closed",
+        "sms_rate_limited": "Daily SMS limit reached",
+        "adapter_uninstalled": "Channel adapter was uninstalled",
+        "no_viable_channel": "No viable channel available",
+        "appointment_inactive": "Appointment was cancelled or marked no-show",
+        "appointment_started": "Appointment already started or completed",
+        "cancelledBy": "Cancelled by {user}",
+        "cancelledByUser": "Annulé par le personnel"
+      },
+      "consent": {
+        "title": "Consentements de communication du patient",
+        "editLink": "Modifier les préférences",
+        "loadError": "Could not load consent status.",
+        "doNotContact": "Do not contact is active for this patient.",
+        "optInAt": "Opted in on {date}",
+        "notConfigured": "Channel not configured",
+        "blockedTypes": "Opted-out message types",
+        "states": {
+          "allowed": "Autorisé",
+          "blockedByPatient": "Bloqué par le patient",
+          "unverifiedConsent": "Autorisation non vérifiée",
+          "missingContact": "Sans coordonnées"
+        }
+      },
+      "permissions": {
+        "title": "Qui peut faire quoi",
+        "description": "Effective messaging permissions per role in this clinic (read-only).",
+        "manageRolesLink": "Gérer les utilisateurs et rôles",
+        "loadError": "Could not load role permissions.",
+        "allowed": "Allowed",
+        "denied": "Not allowed",
+        "columns": {
+          "role": "Rôle",
+          "logsRead": "Voir les messages",
+          "preferencesRead": "Voir les consentements",
+          "send": "Envoi manuel",
+          "logsManage": "Réessayer / annuler"
+        }
+      }
+    }
+  }
+}

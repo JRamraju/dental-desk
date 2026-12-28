@@ -1,0 +1,614 @@
+<script setup lang="ts">
+import type {
+  PatientExtended,
+  PatientExtendedUpdate,
+  EmergencyContact,
+  LegalGuardian,
+  MedicalHistory,
+  PatientAddress,
+  PatientBillingAddress
+} from '~~/app/types'
+import { errorMessage } from '~~/app/utils/error'
+
+type SectionType = 'demographics' | 'emergency' | 'guardian' | 'billing' | 'medical'
+
+interface Props {
+  open: boolean
+  section: SectionType
+  patient: PatientExtended
+  /** Undefined until it loaded: there is nothing safe to edit before that. */
+  medicalHistory?: MedicalHistory
+  medicalHistoryError?: string | null
+  isSavingMedical?: boolean
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{
+  'update:open': [value: boolean]
+  'save': [section: SectionType, data: Record<string, unknown>]
+  'saveMedical': [history: MedicalHistory]
+}>()
+
+const { t } = useI18n()
+const api = useApi()
+const toast = useToast()
+
+const isSubmitting = ref(false)
+
+// Section titles
+const sectionTitles: Record<SectionType, string> = {
+  demographics: 'patients.editDemographics',
+  emergency: 'patients.editEmergencyContact',
+  guardian: 'patients.editLegalGuardian',
+  billing: 'patients.editBilling',
+  medical: 'patients.editMedicalHistory'
+}
+
+const modalTitle = computed(() => t(sectionTitles[props.section]))
+
+const emptyAddress = (): PatientAddress => ({ street: '', city: '', postal_code: '', province: '', country: 'ES' })
+
+// Send the address as entered; null only when every line is blank
+// (country alone does not count, it always defaults to ES). #1092
+function addressPayload<T extends PatientAddress>(address: T | null | undefined): T | null {
+  if (!address) return null
+  const lines = [address.street, address.city, address.postal_code, address.province]
+  return lines.some(line => line?.trim()) ? { ...address } : null
+}
+
+// Form data for demographics
+const demographicsForm = reactive({
+  first_name: '',
+  last_name: '',
+  phone: '',
+  secondary_phones: [] as Array<{ number: string, label: string }>,
+  email: '',
+  date_of_birth: '',
+  notes: '',
+  do_not_contact: false as boolean,
+  gender: undefined as string | undefined,
+  national_id: '',
+  national_id_type: undefined as string | undefined,
+  profession: '',
+  workplace: '',
+  preferred_language: 'es',
+  address: {
+    street: '',
+    city: '',
+    postal_code: '',
+    province: '',
+    country: 'ES'
+  } as PatientAddress
+})
+
+// Form data for emergency contact
+const emergencyForm = ref<EmergencyContact | null>(null)
+
+// Form data for legal guardian
+const guardianForm = ref<LegalGuardian | null>(null)
+
+// The form edits in place, so it gets its own copy: Cancel discards it (#1045).
+const medicalDraft = ref<MedicalHistory | null>(null)
+
+// Form data for billing
+const billingForm = reactive({
+  billing_name: '',
+  billing_tax_id: '',
+  billing_email: '',
+  billing_address: {
+    street: '',
+    city: '',
+    postal_code: '',
+    province: '',
+    country: 'ES'
+  } as PatientBillingAddress
+})
+
+// Gender options
+const genderOptions = computed(() => [
+  { label: t('patients.gender.male'), value: 'male' },
+  { label: t('patients.gender.female'), value: 'female' },
+  { label: t('patients.gender.other'), value: 'other' },
+  { label: t('patients.gender.preferNotSay'), value: 'prefer_not_say' }
+])
+
+// National ID type options
+const nationalIdTypeOptions = computed(() => [
+  { label: 'DNI', value: 'dni' },
+  { label: 'NIE', value: 'nie' },
+  { label: t('patients.passport'), value: 'passport' }
+])
+
+// Initialize form data when modal opens
+watch(() => props.open, (isOpen) => {
+  if (isOpen && props.patient) {
+    initializeForm()
+  }
+}, { immediate: true })
+
+// Opened by deep link, the modal can be up before the history arrives.
+watch(() => props.medicalHistory, () => {
+  if (props.open && props.section === 'medical' && !medicalDraft.value) initializeForm()
+})
+
+function initializeForm() {
+  if (props.section === 'demographics') {
+    demographicsForm.first_name = props.patient.first_name
+    demographicsForm.last_name = props.patient.last_name
+    demographicsForm.phone = props.patient.phone || ''
+    demographicsForm.secondary_phones = (props.patient.secondary_phones || []).map(item => ({ ...item }))
+    demographicsForm.email = props.patient.email || ''
+    demographicsForm.date_of_birth = props.patient.date_of_birth || ''
+    demographicsForm.notes = props.patient.notes || ''
+    demographicsForm.do_not_contact = props.patient.do_not_contact ?? false
+    demographicsForm.gender = props.patient.gender
+    demographicsForm.national_id = props.patient.national_id || ''
+    demographicsForm.national_id_type = props.patient.national_id_type
+    demographicsForm.profession = props.patient.profession || ''
+    demographicsForm.workplace = props.patient.workplace || ''
+    demographicsForm.preferred_language = props.patient.preferred_language || 'es'
+    demographicsForm.address = props.patient.address ? { ...props.patient.address } : emptyAddress()
+  } else if (props.section === 'emergency') {
+    emergencyForm.value = props.patient.emergency_contact ? { ...props.patient.emergency_contact } : null
+  } else if (props.section === 'guardian') {
+    guardianForm.value = props.patient.legal_guardian ? { ...props.patient.legal_guardian } : null
+  } else if (props.section === 'medical') {
+    medicalDraft.value = props.medicalHistory
+      ? JSON.parse(JSON.stringify(props.medicalHistory)) as MedicalHistory
+      : null
+  } else if (props.section === 'billing') {
+    billingForm.billing_name = props.patient.billing_name || ''
+    billingForm.billing_tax_id = props.patient.billing_tax_id || ''
+    billingForm.billing_email = props.patient.billing_email || ''
+    billingForm.billing_address = props.patient.billing_address ? { ...props.patient.billing_address } : emptyAddress()
+  }
+}
+
+function closeModal() {
+  emit('update:open', false)
+}
+
+async function handleSave() {
+  if (props.section === 'medical') {
+    if (medicalDraft.value) emit('saveMedical', medicalDraft.value)
+    return
+  }
+
+  if (props.section === 'demographics' && demographicsForm.secondary_phones.some(item => !item.number.trim() || !item.label.trim())) {
+    toast.add({ title: t('patients.secondaryPhoneRequired'), color: 'error' })
+    return
+  }
+
+  isSubmitting.value = true
+
+  try {
+    let updateData: Partial<PatientExtendedUpdate> | EmergencyContact | LegalGuardian | null = {}
+    let endpoint = `/api/v1/patients/${props.patient.id}/extended`
+    let method: 'put' | 'del' = 'put'
+
+    if (props.section === 'demographics') {
+      const address = addressPayload(demographicsForm.address)
+        || (props.patient.address?.country && demographicsForm.address.country?.trim() ? { ...demographicsForm.address } : null)
+      updateData = {
+        first_name: demographicsForm.first_name,
+        last_name: demographicsForm.last_name,
+        phone: demographicsForm.phone || null,
+        ...(props.patient.secondary_phones !== undefined || demographicsForm.secondary_phones.length > 0 ? { secondary_phones: demographicsForm.secondary_phones.filter(item => item.number.trim() && item.label.trim()) } : {}),
+        email: demographicsForm.email || null,
+        date_of_birth: demographicsForm.date_of_birth || null,
+        notes: demographicsForm.notes || null,
+        do_not_contact: demographicsForm.do_not_contact,
+        gender: demographicsForm.gender || null,
+        national_id: demographicsForm.national_id || null,
+        national_id_type: demographicsForm.national_id_type || null,
+        profession: demographicsForm.profession || null,
+        workplace: demographicsForm.workplace || null,
+        preferred_language: demographicsForm.preferred_language || 'es',
+        address
+      }
+    } else if (props.section === 'emergency') {
+      endpoint = `/api/v1/patients_clinical/patients/${props.patient.id}/emergency-contact`
+      if (emergencyForm.value) {
+        updateData = emergencyForm.value
+      } else {
+        // Nothing loaded is not "removed": a failed GET reads the same (#1064).
+        if (!props.patient.emergency_contact) return closeModal()
+        method = 'del'
+        updateData = null
+      }
+    } else if (props.section === 'guardian') {
+      endpoint = `/api/v1/patients_clinical/patients/${props.patient.id}/legal-guardian`
+      if (guardianForm.value) {
+        updateData = guardianForm.value
+      } else {
+        if (!props.patient.legal_guardian) return closeModal()
+        method = 'del'
+        updateData = null
+      }
+    } else if (props.section === 'billing') {
+      const billingAddress = addressPayload(billingForm.billing_address)
+      updateData = {
+        billing_name: billingForm.billing_name || null,
+        billing_tax_id: billingForm.billing_tax_id || null,
+        billing_email: billingForm.billing_email || null,
+        billing_address: billingAddress
+      }
+    }
+
+    if (method === 'del') {
+      try {
+        await api.del(endpoint, { errorToast: false })
+      } catch (e: unknown) {
+        // Emergency/guardian may not exist yet — delete 404 is harmless.
+        const err = e as { statusCode?: number }
+        if (err.statusCode !== 404) throw e
+      }
+    } else {
+      // Failures are toasted by the catch below — keep single-toast.
+      await api.put(endpoint, updateData as Record<string, unknown>, { errorToast: false })
+    }
+
+    toast.add({
+      title: t('common.success'),
+      description: t('patients.updated'),
+      color: 'success'
+    })
+
+    closeModal()
+    // Emit after close to avoid reactive loop during refresh
+    await nextTick()
+    emit('save', props.section, (updateData ?? {}) as Record<string, unknown>)
+  } catch (error: unknown) {
+    toast.add({
+      title: t('common.error'),
+      description: errorMessage(error, t('common.serverError')),
+      color: 'error'
+    })
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+const billingPlaceholders = computed(() => {
+  const p = props.patient
+  // The invoice falls back to the whole address, never individual lines.
+  const address = addressPayload(billingForm.billing_address) ? undefined : p.address
+  const fullName = [p.first_name, p.last_name].filter(Boolean).join(' ').trim()
+  const taxId = p.national_id && p.national_id_type !== 'passport'
+    ? p.national_id
+    : 'NIF/CIF'
+  return {
+    name: fullName || t('patients.billingNamePlaceholder'),
+    taxId,
+    email: p.email || undefined,
+    street: address?.street || undefined,
+    city: address?.city || undefined,
+    postalCode: address?.postal_code || undefined,
+    province: address?.province || undefined,
+    country: address?.country || undefined
+  }
+})
+
+const canSave = computed(() => {
+  if (props.section === 'medical') return medicalDraft.value !== null
+  if (props.section === 'demographics') {
+    return demographicsForm.first_name && demographicsForm.last_name
+  }
+  return true
+})
+</script>
+
+<template>
+  <UModal
+    :open="open"
+    @update:open="emit('update:open', $event)"
+  >
+    <template #content>
+      <UCard :ui="{ root: 'w-full max-w-2xl', body: 'overflow-visible' }">
+        <template #header>
+          <div class="flex items-center justify-between">
+            <h2 class="text-h1 text-default">
+              {{ modalTitle }}
+            </h2>
+            <UButton
+              variant="ghost"
+              color="neutral"
+              icon="i-lucide-x"
+              size="sm"
+              :aria-label="t('common.close', 'Cerrar')"
+              @click="closeModal"
+            />
+          </div>
+        </template>
+
+        <!-- Demographics Form -->
+        <div
+          v-if="section === 'demographics'"
+          class="space-y-4 max-h-[65vh] overflow-y-auto pe-1"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <UFormField
+              :label="t('patients.firstName')"
+              required
+            >
+              <UInput
+                v-model="demographicsForm.first_name"
+                required
+              />
+            </UFormField>
+            <UFormField
+              :label="t('patients.lastName')"
+              required
+            >
+              <UInput
+                v-model="demographicsForm.last_name"
+                required
+              />
+            </UFormField>
+            <UFormField :label="t('patients.phone')">
+              <UInput
+                v-model="demographicsForm.phone"
+                type="tel"
+              />
+            </UFormField>
+            <UFormField :label="t('patients.email')">
+              <UInput
+                v-model="demographicsForm.email"
+                type="email"
+              />
+            </UFormField>
+            <!-- Full row: rows inside the 2-column grid shuffled the fields. -->
+            <div class="md:col-span-2 space-y-2">
+              <div
+                v-for="(item, idx) in demographicsForm.secondary_phones"
+                :key="idx"
+                class="flex gap-2"
+              >
+                <UInput
+                  v-model="item.label"
+                  class="w-40 shrink-0"
+                  :placeholder="t('patients.secondaryPhoneLabel')"
+                />
+                <UInput
+                  v-model="item.number"
+                  class="flex-1"
+                  type="tel"
+                  :placeholder="t('patients.secondaryPhoneNumber')"
+                />
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-lucide-trash-2"
+                  :aria-label="t('patients.removeSecondaryPhone')"
+                  @click="demographicsForm.secondary_phones.splice(idx, 1)"
+                />
+              </div>
+              <UButton
+                color="neutral"
+                variant="soft"
+                size="sm"
+                icon="i-lucide-plus"
+                @click="demographicsForm.secondary_phones.push({ number: '', label: '' })"
+              >
+                {{ t('patients.addSecondaryPhone') }}
+              </UButton>
+            </div>
+            <UFormField :label="t('patients.dateOfBirth')">
+              <UInput
+                v-model="demographicsForm.date_of_birth"
+                type="date"
+              />
+            </UFormField>
+            <UFormField :label="t('patients.gender.label')">
+              <USelect
+                v-model="demographicsForm.gender"
+                class="w-full"
+                :items="genderOptions"
+                value-key="value"
+                label-key="label"
+                :placeholder="t('patients.gender.select')"
+              />
+            </UFormField>
+            <UFormField :label="t('patients.nationalIdType')">
+              <USelect
+                v-model="demographicsForm.national_id_type"
+                class="w-full"
+                :items="nationalIdTypeOptions"
+                value-key="value"
+                label-key="label"
+              />
+            </UFormField>
+            <UFormField :label="t('patients.nationalId')">
+              <UInput v-model="demographicsForm.national_id" />
+            </UFormField>
+            <UFormField :label="t('patients.profession')">
+              <UInput v-model="demographicsForm.profession" />
+            </UFormField>
+            <UFormField :label="t('patients.workplace')">
+              <UInput v-model="demographicsForm.workplace" />
+            </UFormField>
+          </div>
+          <div>
+            <h4 class="text-sm font-medium text-muted mb-3">
+              {{ t('patients.contactInfo.address') }}
+            </h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <UFormField :label="t('invoice.street')">
+                  <UInput
+                    v-model="demographicsForm.address.street"
+                    autocomplete="street-address"
+                  />
+                </UFormField>
+              </div>
+              <UFormField :label="t('invoice.city')">
+                <UInput
+                  v-model="demographicsForm.address.city"
+                  autocomplete="address-level2"
+                />
+              </UFormField>
+              <UFormField :label="t('invoice.postalCode')">
+                <UInput
+                  v-model="demographicsForm.address.postal_code"
+                  autocomplete="postal-code"
+                />
+              </UFormField>
+              <UFormField :label="t('invoice.province')">
+                <UInput
+                  v-model="demographicsForm.address.province"
+                  autocomplete="address-level1"
+                />
+              </UFormField>
+              <UFormField :label="t('invoice.country')">
+                <UInput
+                  v-model="demographicsForm.address.country"
+                  autocomplete="country"
+                />
+              </UFormField>
+            </div>
+          </div>
+          <UFormField :label="t('patients.notes')">
+            <UTextarea
+              v-model="demographicsForm.notes"
+              :rows="3"
+            />
+          </UFormField>
+          <UFormField
+            :label="t('patients.doNotContact.label')"
+            :hint="t('patients.doNotContact.hint')"
+          >
+            <USwitch v-model="demographicsForm.do_not_contact" />
+          </UFormField>
+        </div>
+
+        <!-- Emergency Contact Form -->
+        <div
+          v-else-if="section === 'emergency'"
+          class="space-y-4 max-h-[65vh] overflow-y-auto pe-1"
+        >
+          <EmergencyContactForm v-model="emergencyForm" />
+        </div>
+
+        <!-- Legal Guardian Form -->
+        <div
+          v-else-if="section === 'guardian'"
+          class="space-y-4 max-h-[65vh] overflow-y-auto pe-1"
+        >
+          <LegalGuardianForm v-model="guardianForm" />
+        </div>
+
+        <!-- Billing Form -->
+        <div
+          v-else-if="section === 'billing'"
+          class="space-y-4 max-h-[65vh] overflow-y-auto pe-1"
+        >
+          <p class="text-caption text-subtle">
+            {{ t('patients.billingOverrideHelp') }}
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <UFormField :label="t('patients.billingName')">
+              <UInput
+                v-model="billingForm.billing_name"
+                :placeholder="billingPlaceholders.name"
+              />
+            </UFormField>
+            <UFormField :label="t('patients.billingTaxId')">
+              <UInput
+                v-model="billingForm.billing_tax_id"
+                :placeholder="billingPlaceholders.taxId"
+              />
+            </UFormField>
+            <UFormField :label="t('patients.billingEmail')">
+              <UInput
+                v-model="billingForm.billing_email"
+                type="email"
+                :placeholder="billingPlaceholders.email"
+              />
+            </UFormField>
+          </div>
+          <div class="mt-4">
+            <h4 class="text-sm font-medium text-muted mb-3">
+              {{ t('patients.billingAddress') }}
+            </h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <UFormField :label="t('invoice.street')">
+                  <UInput
+                    v-model="billingForm.billing_address.street"
+                    :placeholder="billingPlaceholders.street"
+                  />
+                </UFormField>
+              </div>
+              <UFormField :label="t('invoice.city')">
+                <UInput
+                  v-model="billingForm.billing_address.city"
+                  :placeholder="billingPlaceholders.city"
+                />
+              </UFormField>
+              <UFormField :label="t('invoice.postalCode')">
+                <UInput
+                  v-model="billingForm.billing_address.postal_code"
+                  :placeholder="billingPlaceholders.postalCode"
+                />
+              </UFormField>
+              <UFormField :label="t('invoice.province')">
+                <UInput
+                  v-model="billingForm.billing_address.province"
+                  :placeholder="billingPlaceholders.province"
+                />
+              </UFormField>
+              <UFormField :label="t('invoice.country')">
+                <UInput
+                  v-model="billingForm.billing_address.country"
+                  :placeholder="billingPlaceholders.country"
+                />
+              </UFormField>
+            </div>
+          </div>
+        </div>
+
+        <!-- Medical History Form -->
+        <div
+          v-else-if="section === 'medical'"
+          class="max-h-[65vh] overflow-y-auto pe-1"
+        >
+          <MedicalHistoryForm
+            v-if="medicalDraft"
+            v-model="medicalDraft"
+            hide-actions
+          />
+          <UAlert
+            v-else-if="medicalHistoryError"
+            color="error"
+            variant="subtle"
+            :title="medicalHistoryError"
+          />
+          <USkeleton
+            v-else
+            class="h-40 w-full"
+          />
+        </div>
+
+        <template #footer>
+          <div class="flex justify-end gap-3">
+            <UButton
+              variant="outline"
+              color="neutral"
+              @click="closeModal"
+            >
+              {{ t('common.cancel') }}
+            </UButton>
+            <UButton
+              :loading="isSubmitting || isSavingMedical"
+              :disabled="!canSave"
+              @click="handleSave"
+            >
+              {{ t('common.save') }}
+            </UButton>
+          </div>
+        </template>
+      </UCard>
+    </template>
+  </UModal>
+</template>
