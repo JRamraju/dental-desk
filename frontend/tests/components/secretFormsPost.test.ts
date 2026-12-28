@@ -41,7 +41,7 @@ describe('every form holding a password submits by POST', () => {
         const end = source.indexOf('</form>', start)
         if (!PASSWORD_INPUT.test(source.slice(start, end === -1 ? undefined : end))) continue
         const line = source.slice(0, match.index).split('\n').length
-        forms.push({ where: `${relative(resolve(root, '..'), file)}:${line}`, attrs: match[1] ?? '' })
+        forms.push({ where: `${relative(resolve(root, '..'), file).replace(/\\/g, '/')}:${line}`, attrs: match[1] ?? '' })
       }
     }
   }
