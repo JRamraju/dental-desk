@@ -44,7 +44,14 @@ function loadModuleLayers(): {
   }
 }
 
-const { layers: moduleLayers, names: moduleLayerNames, routes: moduleRoutes } = loadModuleLayers()
+const { layers: configuredModuleLayers, names: moduleLayerNames, routes: moduleRoutes } = loadModuleLayers()
+// Upstream's unit tests run without mounted Nuxt layers: many explicitly
+// import module components and stub their composables as globals. A local
+// development manifest otherwise auto-imports real composables over these
+// stubs. Make CI parity an explicit, Vitest-only opt-in; leave full-layer
+// testing and all normal application builds unchanged.
+const hostOnlyUnitTests = process.env.VITEST === 'true' && process.env.DENTALPIN_VITEST_HOST_ONLY === '1'
+const moduleLayers = hostOnlyUnitTests ? [] : configuredModuleLayers
 const modulesJsonPath = resolve(__dirname, 'modules.json')
 // Layers referenced by a path inside this directory (`./module_layers/...`,
 // the symlink CI and ESLint use). Nuxt only auto-includes layers that live
