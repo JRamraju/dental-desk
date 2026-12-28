@@ -90,6 +90,16 @@ const durationOptions = computed(() => {
 
 // Edit mode check
 const isEditMode = computed(() => !!props.appointment)
+// Status transitions are saved independently from the date/treatment form.
+// Keep the menu current without resetting unsaved form values.
+const transitionedStatus = ref<Appointment['status'] | null>(null)
+watch(() => [props.open, props.appointment?.id, props.appointment?.status], () => {
+  transitionedStatus.value = null
+})
+const actionAppointment = computed(() => props.appointment
+  ? { ...props.appointment, status: transitionedStatus.value ?? props.appointment.status }
+  : null)
+
 
 // Auto-update duration based on selected treatments.
 // Gated by initialDataLoaded so the initial edit-mode population (which sets
@@ -745,14 +755,22 @@ function openPatientFile() {
                 </UButton>
               </div>
             </div>
-            <UButton
-              variant="ghost"
-              color="neutral"
-              icon="i-lucide-x"
-              size="sm"
-              :aria-label="t('common.close', 'Cerrar')"
-              @click="closeModal"
-            />
+            <div class="flex items-center gap-2 shrink-0">
+              <AppointmentQuickActions
+                v-if="actionAppointment && can(PERMISSIONS.appointments.write)"
+                :appointment="actionAppointment"
+                show-label
+                @transitioned="(_appointment, status) => transitionedStatus = status"
+              />
+              <UButton
+                variant="ghost"
+                color="neutral"
+                icon="i-lucide-x"
+                size="sm"
+                :aria-label="t('common.close', 'Cerrar')"
+                @click="closeModal"
+              />
+            </div>
           </div>
         </template>
 
@@ -922,7 +940,7 @@ function openPatientFile() {
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-2 flex-wrap">
               <UButton
-                v-if="isEditMode && appointment?.status !== 'cancelled'"
+                v-if="isEditMode && actionAppointment && !['completed', 'cancelled', 'no_show'].includes(actionAppointment.status) && can(PERMISSIONS.appointments.write)"
                 variant="outline"
                 color="error"
                 icon="i-lucide-x"
@@ -981,7 +999,7 @@ function openPatientFile() {
                   {{ t('common.cancel') }}
                 </UButton>
                 <UButton
-                  icon="i-lucide-calendar-plus"
+                  :icon="isEditMode ? 'i-lucide-save' : 'i-lucide-calendar-plus'"
                   :loading="isSubmitting"
                   :disabled="!canSave"
                   @click="handleSave"

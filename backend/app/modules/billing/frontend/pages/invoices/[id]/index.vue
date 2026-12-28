@@ -519,6 +519,20 @@ const primaryActions = computed<EntityAction[]>(() => {
     })
   }
 
+  // The existing backend supports watermarked draft PDFs as well as
+  // issued documents. Make the direct download a primary desktop action.
+  if (can(PERMISSIONS.billing.read)) {
+    actions.push({
+      key: 'downloadPdf',
+      label: t('invoice.actions.downloadPdf'),
+      icon: 'i-lucide-download',
+      variant: 'soft',
+      loading: isDownloadingPdf.value,
+      disabled: isDownloadingPdf.value,
+      onClick: handleDownloadPDF
+    })
+  }
+
   if (canSend(inv) && can(PERMISSIONS.billing.write)) {
     actions.push({
       key: 'sendEmail',
@@ -546,16 +560,6 @@ const overflowActions = computed<EntityAction[]>(() => {
   const inv = currentInvoice.value
   if (!inv) return []
   const actions: EntityAction[] = []
-
-  if (inv.status !== 'draft' && can(PERMISSIONS.billing.read)) {
-    actions.push({
-      key: 'downloadPdf',
-      label: t('invoice.actions.downloadPdf'),
-      icon: 'i-lucide-download',
-      loading: isDownloadingPdf.value,
-      onClick: handleDownloadPDF
-    })
-  }
 
   if (canCreateCreditNote(inv) && can(PERMISSIONS.billing.write)) {
     actions.push({

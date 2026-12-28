@@ -6,6 +6,8 @@ const props = defineProps<{
   appointment: Appointment
   /** Compact icon-only button (for calendar/daily cards). Default: icon button. */
   dense?: boolean
+  /** Show current status as text in the spacious appointment dialog. */
+  showLabel?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -16,7 +18,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const toast = useToast()
 const { transition } = useAppointments()
-const { nextTransitions, statusIcon } = useAppointmentStatus()
+const { nextTransitions, statusIcon, statusLabel } = useAppointmentStatus()
 
 const isBusy = ref(false)
 const pendingDescriptor = ref<TransitionDescriptor | null>(null)
@@ -120,11 +122,16 @@ const confirmMessage = computed(() => {
     :ui="{ content: 'min-w-56' }"
   >
     <UButton
-      :icon="props.dense ? statusIcon(props.appointment.status) : 'i-lucide-chevrons-right'"
+      :icon="props.dense || props.showLabel ? statusIcon(props.appointment.status) : 'i-lucide-chevrons-right'"
       :size="props.dense ? 'xs' : 'sm'"
+      :class="props.dense ? 'size-4 p-0 justify-center' : undefined"
+      :ui="props.dense ? { leadingIcon: 'size-3' } : undefined"
+      :label="props.showLabel ? statusLabel(props.appointment.status) : undefined"
       color="neutral"
-      variant="ghost"
+      :variant="props.showLabel ? 'outline' : 'ghost'"
       :aria-label="t('appointments.actionsMenu')"
+      :title="t('appointments.actionsMenu')"
+      data-testid="agenda-status-actions"
       :loading="isBusy"
       :disabled="isBusy"
       @click.stop

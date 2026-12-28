@@ -907,13 +907,25 @@ function openDay(day: Date): void {
                     >
                       {{ getProfessionalInitials(appointment.professional_id) }}
                     </div>
-                    <!-- Quick-action dropdown (shown on hover) -->
+                    <!-- Persistent compact actions: remain visible when the pointer enters the menu. -->
                     <div
-                      class="absolute top-0.5 start-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-20"
+                      class="absolute top-0 start-0.5 flex items-center gap-0.5 z-20"
                       @click.stop
                       @mousedown.stop
                       @mouseenter.stop="hoverCard.onCardLeave()"
                     >
+                      <UButton
+                        icon="i-lucide-pencil"
+                        color="neutral"
+                        variant="ghost"
+                        size="xs"
+                        class="size-4 p-0 justify-center"
+                        :ui="{ leadingIcon: 'size-3' }"
+                        :aria-label="t('common.edit')"
+                        :title="t('common.edit')"
+                        data-testid="agenda-edit-appointment"
+                        @click.stop="emit('appointment-click', appointment)"
+                      />
                       <AppointmentQuickActions
                         :appointment="appointment"
                         dense
@@ -921,7 +933,7 @@ function openDay(day: Date): void {
                     </div>
 
                     <template v-if="isCardCompact(appointment)">
-                      <div class="flex items-center gap-1 min-w-0 leading-tight">
+                      <div class="flex items-center gap-1 min-w-0 leading-tight ps-10">
                         <span class="text-[11px] text-muted tnum shrink-0">
                           {{ appointmentClockTime(appointment.start_time) }}
                         </span>
@@ -938,7 +950,7 @@ function openDay(day: Date): void {
                     </template>
 
                     <template v-else>
-                      <div class="flex items-center gap-1 min-h-[18px] pe-5 ps-5">
+                      <div class="flex items-center gap-1 min-h-[18px] pe-5 ps-10">
                         <UIcon
                           v-if="getStatusIcon(appointment.status)"
                           :name="getStatusIcon(appointment.status)"

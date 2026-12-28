@@ -62,13 +62,9 @@ class IndiaGstModule(BaseModule):
         },
     }
 
-    def __init__(self) -> None:
-        # Register the BillingComplianceHook on every backend boot — the
-        # one-time ``install`` lifecycle only runs when the user clicks
-        # Install in the admin UI; subsequent restarts wipe the
-        # in-memory registry, so hooks must be re-attached at module
-        # load time. Idempotent: BillingHookRegistry keys by
-        # country_code. Mirrors verifactu/__init__.py exactly.
+    def on_activate(self) -> None:
+        # Discovery includes optional modules with no database tables.
+        # Register only after the installed module is mounted (ADR 0020).
         from app.modules.billing.hooks import BillingHookRegistry
 
         from .hook import IndiaGstHook
@@ -104,12 +100,7 @@ class IndiaGstModule(BaseModule):
         return get_tools()
 
     async def install(self, ctx) -> None:
-        from app.modules.billing.hooks import BillingHookRegistry
-
-        from .hook import IndiaGstHook
-
-        BillingHookRegistry.register(IndiaGstHook())
-        ctx.logger.info("india_gst hook registered for country=IN")
+        ctx.logger.info("india_gst installed; hook activates when mounted")
 
     async def uninstall(self, ctx) -> None:
         from sqlalchemy import func, select
