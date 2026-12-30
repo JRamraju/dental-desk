@@ -3538,6 +3538,10 @@
     "title": "Abrechnungseinstellungen",
     "description": "Zahlungsfristen, Rechnungsfuß und Bankdaten.",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "Automatische Rechnungsentwürfe für Termine",
+        "description": "Entwürfe für vollständig abgeschlossene Einzelsitzungen mit angenommenem Kostenvoranschlag erstellen. Vor Ausstellung prüfen."
+      },
       "defaultPaymentTermDays": {
         "label": "Standardzahlungsfrist (Tage)",
         "description": "Klinikweite Zahlungsfrist in Tagen. Jede Rechnung behält die dort eingetragene Frist."

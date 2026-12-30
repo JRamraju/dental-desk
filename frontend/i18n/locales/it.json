@@ -3538,6 +3538,10 @@
     "title": "Preferenze di fatturazione",
     "description": "Termini di pagamento, piè di pagina e dati bancari.",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "Bozze di fattura automatiche per appuntamenti",
+        "description": "Prepara bozze per trattamenti in una seduta completati con preventivo accettato. Verifica prima dell'emissione."
+      },
       "defaultPaymentTermDays": {
         "label": "Termine di pagamento predefinito (giorni)",
         "description": "Termine di pagamento preferito della clinica, in giorni. Ogni fattura mantiene il termine inserito."

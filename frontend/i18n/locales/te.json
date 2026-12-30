@@ -3538,6 +3538,10 @@
     "title": "Billing preferences",
     "description": "Payment terms, invoice footer and bank details.",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "అపాయింట్‌మెంట్ ఇన్వాయిస్ డ్రాఫ్ట్‌లు స్వయంచాలకంగా",
+        "description": "ఆమోదించిన బడ్జెట్‌లో పూర్తయిన ఒకే సెషన్ చికిత్సకు డ్రాఫ్ట్ సృష్టించండి. జారీ చేసే ముందు సమీక్షించండి."
+      },
       "defaultPaymentTermDays": {
         "label": "Default payment term (days)",
         "description": "Clinic preference for the payment term, in days. Each invoice keeps the term entered on it."

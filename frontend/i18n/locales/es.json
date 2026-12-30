@@ -3538,6 +3538,10 @@
     "title": "Preferencias de facturación",
     "description": "Plazos de pago, pie de factura y datos bancarios.",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "Borradores automáticos de facturas de citas",
+        "description": "Prepara borradores para tratamientos de una sesión completados con presupuestos aceptados. Revisa antes de emitir."
+      },
       "defaultPaymentTermDays": {
         "label": "Plazo de pago por defecto (días)",
         "description": "Preferencia de la clínica para el plazo de pago, en días. Cada factura conserva el plazo que se introduce en ella."

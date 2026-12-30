@@ -3538,6 +3538,10 @@
     "title": "Billing preferences",
     "description": "Payment terms, invoice footer and bank details.",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "स्वचालित अपॉइंटमेंट चालान के ड्राफ़्ट",
+        "description": "स्वीकृत बजट वाले पूरी तरह समाप्त एक-सत्र उपचार के लिए ड्राफ़्ट बनाएं। जारी करने से पहले समीक्षा करें।"
+      },
       "defaultPaymentTermDays": {
         "label": "Default payment term (days)",
         "description": "Clinic preference for the payment term, in days. Each invoice keeps the term entered on it."

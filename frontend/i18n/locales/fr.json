@@ -3538,6 +3538,10 @@
     "title": "Préférences de facturation",
     "description": "Délais de paiement, pied de facture et coordonnées bancaires.",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "Brouillons de factures automatiques après rendez-vous",
+        "description": "Préparer les brouillons pour les traitements en une séance terminés avec un devis accepté. Vérifier avant émission."
+      },
       "defaultPaymentTermDays": {
         "label": "Délai de paiement par défaut (jours)",
         "description": "Délai de paiement préféré de la clinique, en jours. Chaque facture conserve le délai saisi."
