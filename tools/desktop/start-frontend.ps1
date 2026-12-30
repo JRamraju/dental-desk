@@ -19,6 +19,7 @@ try {
     $env:NUXT_API_BASE_URL_SERVER = $env:API_BASE_URL_SERVER
     $env:NUXT_PUBLIC_API_BASE_URL = $env:API_BASE_URL
     $env:NUXT_API_PROXY = 'true'
+    $env:DENTAL_DESK_DESKTOP = '1'
     $env:NUXT_DEVTOOLS = 'false'
     $env:NUXT_TELEMETRY_DISABLED = '1'
     & node scripts/modules-json.mjs ./module_layers

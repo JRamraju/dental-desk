@@ -89,7 +89,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: 'DentalPin',
+      title: process.env.DENTAL_DESK_DESKTOP === '1' ? 'Dental Desk' : 'DentalPin',
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }
       ]

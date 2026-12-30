@@ -9,6 +9,7 @@ import { PERMISSIONS } from '~~/app/config/permissions'
 import { errorDetail } from '~~/app/utils/error'
 import { parseDateOnly } from '~~/app/utils/wallClock'
 import { intlLocale } from '~~/app/utils/intlLocale'
+import { isDentalDeskDesktop, saveDownloadedBlob } from '~~/app/utils/desktopDownload'
 
 const { t, locale } = useI18n()
 const { can } = usePermissions()
@@ -152,6 +153,10 @@ async function downloadPdfFile(rx: Prescription) {
   errorMessage.value = ''
   try {
     const blob = await downloadPdf(rx.id)
+    if (isDentalDeskDesktop()) {
+      saveDownloadedBlob(blob, `prescription_${rx.id}.pdf`)
+      return
+    }
     const url = URL.createObjectURL(blob)
     window.open(url, '_blank', 'noopener')
     setTimeout(() => URL.revokeObjectURL(url), 60_000)

@@ -297,7 +297,9 @@ def supervise(backend_env: dict[str, str] | None = None) -> int:
         wait_ready("http://127.0.0.1:3000/api/v1/auth/setup/status", "Nuxt API proxy", 240, services)
 
         print("Launching Tauri. First Rust compilation may take time.", flush=True)
-        desktop = OwnedService("desktop")
+        desktop_env = dict(os.environ)
+        desktop_env["DENTAL_DESK_WEBVIEW_PROFILE"] = "private" if backend_env is not None else "existing"
+        desktop = OwnedService("desktop", env=desktop_env)
         services.append(desktop)
         while desktop.process.poll() is None:
             backend.check()

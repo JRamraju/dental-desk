@@ -1,3 +1,4 @@
+import { saveDownloadedBlob } from '~~/app/utils/desktopDownload'
 import type {
   ApiResponse,
   ApplyOnAccountRequest,
@@ -495,19 +496,10 @@ export function useInvoices() {
     }
 
     const blob = await response.blob()
-    const url = window.URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-
-    // Extract filename from Content-Disposition header or generate one
+    // Keep authenticated download and existing server-supplied filename.
     const contentDisposition = response.headers.get('Content-Disposition')
     const filenameMatch = contentDisposition?.match(/filename="?([^"]+)"?/)
-    link.download = filenameMatch?.[1] || `factura_${id}.pdf`
-
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.URL.revokeObjectURL(url)
+    saveDownloadedBlob(blob, filenameMatch?.[1] || `factura_${id}.pdf`)
   }
 
   function getPDFPreviewUrl(id: string, locale: string = 'es'): string {
