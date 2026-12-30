@@ -1,0 +1,21 @@
+# Deferred acceptance and enhancement register
+
+Owner requested continuing the development phases before hands-on testing.
+
+| Item | State |
+|---|---|
+| Phase 1 repository analysis | Closed |
+| Phase 2 native baseline and pnpm | Closed; upstream-style frontend tests 1245/1245, not full integration |
+| Phase 3 native Tauri shell | Window observed; compilation/lockfile and acceptance still pending |
+| Phase 3 GST hook lifecycle, appointment buttons, PDF action | Source committed; runtime verification pending |
+| India GST module installation and configuration | Pending on local database; backup before applying |
+| Automatic invoice draft generation from billable completed treatments | Pending design/implementation; avoid duplicate billing, retain explicit issue approval |
+| Phase 4 managed backend/frontend lifecycle | Source committed; Windows acceptance pending |
+| Phase 5 local PostgreSQL provisioning/lifecycle | Next |
+| Phase 6 frontend desktop compatibility (including printing, downloads, links) | Pending |
+| Phase 7 clinical, financial and module verification | Pending |
+| Phase 8 local storage, security and backup | Pending |
+| Phase 9 Windows installer | Pending |
+| Phase 10 final testing and delivery | Pending |
+
+Do not mark an implemented phase as verified on the basis of a commit. The development build uses fictional records only. Outstanding tests and clinical/financial correctness checks are acceptance gates, not waived requirements.
