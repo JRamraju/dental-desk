@@ -14,7 +14,7 @@ Owner requested continuing the development phases before hands-on testing.
 | Phase 5 private PostgreSQL provisioning/lifecycle | Source committed; fresh-profile, isolation, migration and Windows lifecycle tests pending |
 | Phase 6 frontend desktop compatibility | Initial source committed; print, download, navigation, profile isolation and upload acceptance pending; unsupported external workflows recorded |
 | Phase 7 clinical, financial and module verification | Inventory and acceptance plan prepared; execution deferred; not verified |
-| Phase 8 local storage, security and backup | Pending |
+| Phase 8 local storage, security and backup | Private-profile DPAPI, restricted ACL, backup sets, opt-in launch-time daily backup and isolated restore drill committed; Windows, recovery and security acceptance pending |
 | Phase 9 Windows installer | Pending |
 | Phase 10 final testing and delivery | Pending |
 

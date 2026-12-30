@@ -17,6 +17,9 @@ import socket
 import subprocess
 import sys
 
+from private_security import load_credentials, protect_profile, write_credentials
+from private_backup import backup_due, create_backup, latest, restore_drill, verified_set
+
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
@@ -274,14 +277,13 @@ def migrate(env, backup=False):
 
 def execute(action, supervise, preflight):
     try:
-        if os.name != "nt" or action not in {"init", "run", "upgrade"}:
+        if os.name != "nt" or action not in {"init", "run", "upgrade", "backup", "verify", "restore-check", "auto-backup-on", "auto-backup-off"}:
             raise RuntimeError("Use the supported Windows private profile commands.")
         local_app_data = os.environ.get("LOCALAPPDATA")
         if not local_app_data:
             raise RuntimeError("LOCALAPPDATA is not available.")
         parent = Path(local_app_data).resolve() / "DentalDesk"
         profile = parent / "private-development"
-        config_file = profile / "profile.json"
         ready_file = profile / "initialized"
         bin_dir = postgres_bin()
         with profile_lock(parent):
@@ -290,9 +292,9 @@ def execute(action, supervise, preflight):
                 # delete, move, or restore existing data automatically.
                 check_port()
                 profile.mkdir(exist_ok=False)
+                protect_profile(profile, system_env())
                 config = new_secrets()
-                with config_file.open("x", encoding="utf-8") as handle:
-                    json.dump(config, handle)
+                write_credentials(profile, config)
                 (profile / "storage").mkdir()
                 cluster = Cluster(profile, bin_dir)
                 cluster.initialize(config)
@@ -306,17 +308,48 @@ def execute(action, supervise, preflight):
 
             if not ready_file.is_file() or ready_file.read_text(encoding="ascii").strip() != "1":
                 raise RuntimeError("Private profile is not fully initialized. Do not reset an incomplete cluster.")
-            config = json.loads(config_file.read_text(encoding="utf-8"))
-            validate_profile(config)
+            cluster = Cluster(profile, bin_dir)
+            if cluster.status() != 3:
+                raise RuntimeError("Stop the dedicated private cluster before maintenance or launch.")
+            protect_profile(profile, system_env(), existing_plaintext=(profile / "profile.json").exists())
+            config = load_credentials(profile, validate_profile)
+            marker = profile / "auto-backup-enabled"
+            if action == "auto-backup-on":
+                with marker.open("a", encoding="ascii"):
+                    pass
+                print("Daily backup on next launch enabled.")
+                return 0
+            if action == "auto-backup-off":
+                marker.unlink(missing_ok=True)
+                print("Automatic backup disabled; existing backups retained.")
+                return 0
+            if action == "verify":
+                candidate = latest(profile)
+                if candidate is None:
+                    raise RuntimeError("No completed private backup set exists.")
+                verified_set(candidate)
+                run_checked([cluster.exe("pg_restore"), "--list", candidate / "database.dump"],
+                            env=cluster.env, timeout=120)
+                print(f"Backup integrity checked: {candidate.name}")
+                return 0
             if action == "run":
                 preflight(private=True)
             env = backend_environment(profile, config, bin_dir)
-            cluster = Cluster(profile, bin_dir)
             with cluster.running():
                 cluster.verify_database(config)
+                if action in {"backup", "upgrade"} or (action == "run" and marker.is_file() and backup_due(profile)):
+                    create_backup(profile, cluster, config, env, PYTHON, BACKEND, run_checked)
+                    if action == "backup":
+                        return 0
                 if action == "upgrade":
-                    migrate(env, backup=True)
+                    migrate(env)
                     print("Private profile backup and module-aware upgrade completed.", flush=True)
+                    return 0
+                if action == "restore-check":
+                    candidate = latest(profile)
+                    if candidate is None:
+                        raise RuntimeError("No completed private backup set exists.")
+                    restore_drill(profile, cluster, config, candidate, run_checked, ADMIN, OWNER, PORT)
                     return 0
                 # The original supervisor owns FastAPI/Nuxt/Tauri only.
                 # Credentials are passed to the backend worker, not the frontend.

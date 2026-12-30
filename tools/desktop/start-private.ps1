@@ -1,7 +1,7 @@
 # Explicit, separate local PostgreSQL profile. Never modifies backend/.env.
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('init', 'run', 'upgrade')]
+    [ValidateSet('init', 'run', 'upgrade', 'backup', 'verify', 'restore-check', 'auto-backup-on', 'auto-backup-off')]
     [string]$Action
 )
 $ErrorActionPreference = 'Stop'
