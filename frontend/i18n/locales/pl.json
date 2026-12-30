@@ -3538,6 +3538,10 @@
     "title": "Billing preferences",
     "description": "Payment terms, invoice footer and bank details.",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "Automatyczne szkice faktur za wizyty",
+        "description": "Twórz szkice dla zakończonych zabiegów jednowizytowych z zaakceptowanym kosztorysem. Sprawdź przed wystawieniem."
+      },
       "defaultPaymentTermDays": {
         "label": "Default payment term (days)",
         "description": "Clinic preference for the payment term, in days. Each invoice keeps the term entered on it."

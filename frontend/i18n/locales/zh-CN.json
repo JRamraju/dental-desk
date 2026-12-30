@@ -3538,6 +3538,10 @@
     "title": "计费偏好",
     "description": "付款期限、发票页脚和银行信息。",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "自动生成就诊发票草稿",
+        "description": "为已接受报价且完成的单次治疗生成草稿。开具前请审核。"
+      },
       "defaultPaymentTermDays": {
         "label": "默认付款期限（天）",
         "description": "诊所偏好的付款期限（天）。每张发票保留其录入的期限。"

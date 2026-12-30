@@ -824,6 +824,10 @@
     "title": "Preferências de faturamento",
     "description": "Prazos de pagamento, rodapé da fatura e dados bancários.",
     "fields": {
+      "automaticVisitDrafts": {
+        "label": "Rascunhos automáticos de faturas de consultas",
+        "description": "Preparar rascunhos para tratamentos de sessão única concluídos com orçamento aceito. Revisar antes da emissão."
+      },
       "defaultPaymentTermDays": {
         "label": "Prazo de pagamento padrão (dias)",
         "description": "Prazo de pagamento preferido da clínica, em dias. Cada fatura mantém o prazo informado."
