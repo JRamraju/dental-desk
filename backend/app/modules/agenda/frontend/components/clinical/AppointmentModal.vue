@@ -100,7 +100,6 @@ const actionAppointment = computed(() => props.appointment
   ? { ...props.appointment, status: transitionedStatus.value ?? props.appointment.status }
   : null)
 
-
 // Auto-update duration based on selected treatments.
 // Gated by initialDataLoaded so the initial edit-mode population (which sets
 // selectedTreatments) does NOT overwrite the duration we just derived from the

@@ -46,9 +46,13 @@ async def _prepare(client, auth_headers, budget_clinic_setup, db_session):
 
 
 async def _invoices(db_session, payload):
-    return list((await db_session.scalars(
-        select(Invoice).where(Invoice.clinic_id == UUID(payload["clinic_id"]))
-    )).all())
+    return list(
+        (
+            await db_session.scalars(
+                select(Invoice).where(Invoice.clinic_id == UUID(payload["clinic_id"]))
+            )
+        ).all()
+    )
 
 
 async def _enable(db_session, payload):
@@ -80,7 +84,9 @@ async def test_opt_in_and_replay(client, auth_headers, budget_clinic_setup, db_s
 
 
 @pytest.mark.asyncio
-async def test_manual_invoice_blocks_auto_draft(client, auth_headers, budget_clinic_setup, db_session):
+async def test_manual_invoice_blocks_auto_draft(
+    client, auth_headers, budget_clinic_setup, db_session
+):
     payload, item_id = await _prepare(client, auth_headers, budget_clinic_setup, db_session)
     await _enable(db_session, payload)
     await invoice_from_budget(client, auth_headers, payload["budget_id"], item_id)

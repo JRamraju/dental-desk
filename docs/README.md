@@ -16,6 +16,8 @@ Index for `/docs`. Pick a folder by **type** of doc, never drop new files at thi
 | [`screenshots/`](./screenshots/) | Image assets (PNG / SVG). No markdown. |
 | [`workflows/`](./workflows/) | Operational runbooks and end-to-end workflow walkthroughs. |
 
+The desktop fork keeps its implementation phases and acceptance records in [`desktop/`](./desktop/). This named category is covered by the same layout and image checks.
+
 ## Files at this root (only these)
 
 | File | Purpose |

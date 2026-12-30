@@ -144,6 +144,7 @@ Maintained by `backend/scripts/generate_catalogs.py`.
 | `treatment_plan.treatment_added` | `EventType.TREATMENT_PLAN_TREATMENT_ADDED` | `treatment_plan` | `activity_journal`, `budget` |
 | `treatment_plan.treatment_completed` | `EventType.TREATMENT_PLAN_TREATMENT_COMPLETED` | `treatment_plan` | `patient_timeline`, `recalls` |
 | `treatment_plan.treatment_removed` | `EventType.TREATMENT_PLAN_TREATMENT_REMOVED` | `treatment_plan` | `activity_journal`, `budget` |
+| `treatment_plan.visit_billable_completed` | `EventType.TREATMENT_PLAN_VISIT_BILLABLE_COMPLETED` | `treatment_plan` | `billing` |
 | `verifactu.record.rejected` | `EventType.VERIFACTU_RECORD_REJECTED` | `verifactu` | `verifactu` |
 
 ## Detail
@@ -1212,6 +1213,14 @@ Maintained by `backend/scripts/generate_catalogs.py`.
 - **Subscribers:**
   - `activity_journal`
   - `budget`
+
+### `treatment_plan.visit_billable_completed`
+
+- **Constant:** `EventType.TREATMENT_PLAN_VISIT_BILLABLE_COMPLETED`
+- **Publishers:**
+  - `treatment_plan` — `backend/app/modules/treatment_plan/events.py`
+- **Subscribers:**
+  - `billing`
 
 ### `verifactu.record.rejected`
 

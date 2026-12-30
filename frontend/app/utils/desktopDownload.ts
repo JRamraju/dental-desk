@@ -12,7 +12,7 @@ export function saveDownloadedBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = filename.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_') || 'download'
+  anchor.download = Array.from(filename, char => char.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(char) ? '_' : char).join('') || 'download'
   anchor.rel = 'noopener'
   document.body.appendChild(anchor)
   try {

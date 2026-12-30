@@ -49,6 +49,7 @@ FOLDERS_ALLOWED: frozenset[str] = frozenset(
         "user-manual",
         "features",
         "technical",
+        "desktop",  # Desktop fork implementation and acceptance records.
         "modules",
         "adr",
         "checklists",

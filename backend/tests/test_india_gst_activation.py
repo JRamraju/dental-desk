@@ -1,4 +1,5 @@
 """Optional GST discovery must not activate its billing hook."""
+
 from app.modules.billing.hooks import BillingHookRegistry
 from app.modules.india_gst import IndiaGstModule
 from app.modules.india_gst.hook import IndiaGstHook

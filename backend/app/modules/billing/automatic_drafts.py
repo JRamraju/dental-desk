@@ -27,7 +27,12 @@ async def on_billable_visit_completed(data: dict[str, Any], *, db: AsyncSession)
         clinic_id, patient_id, budget_id, treatment_id, session_id, actor_id = (
             UUID(str(data[key]))
             for key in (
-                "clinic_id", "patient_id", "budget_id", "treatment_id", "session_id", "actor_id"
+                "clinic_id",
+                "patient_id",
+                "budget_id",
+                "treatment_id",
+                "session_id",
+                "actor_id",
             )
         )
         earned = Decimal(str(data["amount"]))
@@ -55,19 +60,25 @@ async def on_billable_visit_completed(data: dict[str, Any], *, db: AsyncSession)
     if budget is None:
         return
     if await db.scalar(
-        select(Invoice.id).where(
+        select(Invoice.id)
+        .where(
             Invoice.clinic_id == clinic_id,
             Invoice.automatic_source_session_id == session_id,
-        ).limit(1)
+        )
+        .limit(1)
     ):
         return
 
-    lines = list((await db.scalars(
-        select(BudgetItem)
-        .where(BudgetItem.budget_id == budget_id, BudgetItem.clinic_id == clinic_id)
-        .order_by(BudgetItem.display_order, BudgetItem.id)
-        .execution_options(populate_existing=True)
-    )).all())
+    lines = list(
+        (
+            await db.scalars(
+                select(BudgetItem)
+                .where(BudgetItem.budget_id == budget_id, BudgetItem.clinic_id == clinic_id)
+                .order_by(BudgetItem.display_order, BudgetItem.id)
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+    )
     selected = [line for line in lines if line.treatment_id == treatment_id]
     if not selected or any(line.quantity <= 0 or line.invoiced_quantity != 0 for line in selected):
         return

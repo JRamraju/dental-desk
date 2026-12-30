@@ -85,6 +85,7 @@ Reference material:
 | Diagram source (Mermaid / PlantUML) | `docs/diagrams/` |
 | Image asset (PNG / SVG) | `docs/screenshots/` |
 | Operational runbook / end-to-end workflow | `docs/workflows/` |
+| Dental Desk desktop implementation and acceptance records | `docs/desktop/` |
 | Auto-generated catalog | `docs/` root, suffix `-catalog.md` |
 
 **Only these files live at `docs/` root:** `README.md` (taxonomy index), `glossary.md`, `events-catalog.md`, `modules-catalog.md`. Anything else fails CI.
