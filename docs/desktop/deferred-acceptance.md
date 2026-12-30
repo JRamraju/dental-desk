@@ -15,7 +15,7 @@ Owner requested continuing the development phases before hands-on testing.
 | Phase 6 frontend desktop compatibility | Initial source committed; print, download, navigation, profile isolation and upload acceptance pending; unsupported external workflows recorded |
 | Phase 7 clinical, financial and module verification | Inventory and acceptance plan prepared; execution deferred; not verified |
 | Phase 8 local storage, security and backup | Private-profile DPAPI, restricted ACL, backup sets, opt-in launch-time daily backup and isolated restore drill committed; Windows, recovery and security acceptance pending |
-| Phase 9 Windows installer | Pending |
+| Phase 9 Windows installer | Candidate build pipeline and installed runtime launcher committed; reviewed runtime inputs, actual NSIS artifact, signature and clean-machine tests pending |
 | Phase 10 final testing and delivery | Pending |
 
 Do not mark an implemented phase as verified on the basis of a commit. The development build uses fictional records only. Outstanding tests and clinical/financial correctness checks are acceptance gates, not waived requirements.

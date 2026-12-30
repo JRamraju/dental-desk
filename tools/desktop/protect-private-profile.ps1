@@ -5,8 +5,11 @@ param(
     [switch]$ResetChildren
 )
 $ErrorActionPreference = 'Stop'
-$expected = Join-Path $env:LOCALAPPDATA 'DentalDesk\private-development'
-if ([IO.Path]::GetFullPath($Profile).TrimEnd('\') -ne [IO.Path]::GetFullPath($expected).TrimEnd('\')) {
+$allowed = @(
+    (Join-Path $env:LOCALAPPDATA 'DentalDesk\private-development'),
+    (Join-Path $env:LOCALAPPDATA 'DentalDesk\installed-profile')
+) | ForEach-Object { [IO.Path]::GetFullPath($_).TrimEnd('\') }
+if ([IO.Path]::GetFullPath($Profile).TrimEnd('\') -notin $allowed) {
     throw 'Refusing ACL changes outside the private development profile.'
 }
 $item = Get-Item -LiteralPath $Profile -Force

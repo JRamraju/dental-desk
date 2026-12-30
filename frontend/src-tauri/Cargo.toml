@@ -15,3 +15,4 @@ tauri-plugin-opener = "=2.7.3"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
+installed-runtime = []

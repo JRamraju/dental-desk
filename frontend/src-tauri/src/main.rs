@@ -34,7 +34,14 @@ fn is_external_help(url: &Url) -> bool {
         && url.fragment().is_none()
 }
 
+#[cfg(all(windows, feature = "installed-runtime"))]
+mod installed_launcher;
+
 fn main() {
+    #[cfg(all(windows, feature = "installed-runtime"))]
+    if !installed_launcher::is_managed_shell() {
+        std::process::exit(installed_launcher::launch());
+    }
     tauri::Builder::default()
         .setup(|app| {
             let private = std::env::var("DENTAL_DESK_WEBVIEW_PROFILE").as_deref() == Ok("private");

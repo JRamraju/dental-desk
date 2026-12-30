@@ -1,0 +1,28 @@
+{
+  "productName": "Dental Desk",
+  "identifier": "com.dentaldesk.installed",
+  "build": {
+    "frontendDist": "installer-assets",
+    "beforeBuildCommand": "node -e \"if (!require('node:fs').existsSync('src-tauri/installer-stage/runtime/runtime-manifest.json')) throw new Error('Run the reviewed runtime staging script first')\""
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "resources": {
+      "installer-stage/runtime/": "runtime/"
+    },
+    "windows": {
+      "allowDowngrades": false,
+      "webviewInstallMode": {
+        "type": "offlineInstaller",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "startMenuFolder": "Dental Desk"
+      }
+    }
+  }
+}

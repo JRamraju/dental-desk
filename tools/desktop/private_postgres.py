@@ -17,13 +17,14 @@ import socket
 import subprocess
 import sys
 
+from installed_layout import INSTALLED, PROFILE_NAME, installed_env, release_id
 from private_security import load_credentials, protect_profile, write_credentials
 from private_backup import backup_due, create_backup, latest, restore_drill, verified_set
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
-PYTHON = BACKEND / ".venv" / "Scripts" / "python.exe"
+PYTHON = ROOT / "python" / "python.exe" if INSTALLED else BACKEND / ".venv" / "Scripts" / "python.exe"
 PORT = 55432
 DB = "dental_desk_private"
 OWNER = "dental_desk_app"
@@ -82,7 +83,7 @@ def validate_profile(config):
 
 def backend_environment(profile: Path, config: dict, bin_dir: Path):
     validate_profile(config)
-    env = system_env()
+    env = installed_env(system_env())
     env.update({
         "DENTAL_DESK_PRIVATE_PROFILE": "1",
         "DATABASE_URL": f"postgresql+asyncpg://{OWNER}:{config['app_password']}@127.0.0.1:{PORT}/{DB}",
@@ -93,7 +94,7 @@ def backend_environment(profile: Path, config: dict, bin_dir: Path):
         "EMAIL_ENABLED": "false",
         "EMAIL_PROVIDER": "console",
         "SENTRY_DSN": "",
-        "DENTALPIN_FRONTEND_ROOT": str(FRONTEND),
+        "DENTALPIN_FRONTEND_ROOT": str(profile / "frontend-state" if INSTALLED else FRONTEND),
         "DENTALPIN_MODULE_PKG_ROOT": str(BACKEND / "app" / "modules"),
         "DENTALPIN_MODULE_LAYERS_MOUNT": str(BACKEND / "app" / "modules"),
         "FORWARDED_ALLOW_IPS": "127.0.0.1,::1",
@@ -109,11 +110,14 @@ def backend_environment(profile: Path, config: dict, bin_dir: Path):
 
 
 def postgres_bin() -> Path:
-    override = os.environ.get("DENTAL_DESK_PG_BIN")
-    found = shutil.which("postgres.exe")
-    if not override and not found:
-        raise RuntimeError("Set DENTAL_DESK_PG_BIN to the installed PostgreSQL bin directory.")
-    directory = Path(override).resolve() if override else Path(found).resolve().parent
+    if INSTALLED:
+        directory = ROOT / "postgres" / "bin"
+    else:
+        override = os.environ.get("DENTAL_DESK_PG_BIN")
+        found = shutil.which("postgres.exe")
+        if not override and not found:
+            raise RuntimeError("Set DENTAL_DESK_PG_BIN to the installed PostgreSQL bin directory.")
+        directory = Path(override).resolve() if override else Path(found).resolve().parent
     if not all((directory / f"{name}.exe").is_file() for name in BINARIES):
         raise RuntimeError("The selected PostgreSQL bin directory is incomplete.")
     return directory
@@ -147,7 +151,7 @@ def check_port():
 def profile_lock(parent: Path):
     import msvcrt
     parent.mkdir(parents=True, exist_ok=True)
-    with (parent / "private-development.lock").open("a+b") as lock:
+    with (parent / (PROFILE_NAME + ".lock")).open("a+b") as lock:
         lock.seek(0, os.SEEK_END)
         if lock.tell() == 0:
             lock.write(b"0")
@@ -283,7 +287,7 @@ def execute(action, supervise, preflight):
         if not local_app_data:
             raise RuntimeError("LOCALAPPDATA is not available.")
         parent = Path(local_app_data).resolve() / "DentalDesk"
-        profile = parent / "private-development"
+        profile = parent / PROFILE_NAME
         ready_file = profile / "initialized"
         bin_dir = postgres_bin()
         with profile_lock(parent):
@@ -296,18 +300,26 @@ def execute(action, supervise, preflight):
                 config = new_secrets()
                 write_credentials(profile, config)
                 (profile / "storage").mkdir()
+                if INSTALLED:
+                    (profile / "frontend-state").mkdir()
                 cluster = Cluster(profile, bin_dir)
                 cluster.initialize(config)
                 with cluster.running():
                     cluster.create_database(config)
                     cluster.verify_database(config)
                     migrate(backend_environment(profile, config, bin_dir))
+                if INSTALLED:
+                    (profile / "installed-release").write_text(release_id(), encoding="ascii")
                 ready_file.write_text("1\n", encoding="ascii")
                 print("Private database initialized. No demo or patient data was copied.", flush=True)
                 return 0
 
             if not ready_file.is_file() or ready_file.read_text(encoding="ascii").strip() != "1":
                 raise RuntimeError("Private profile is not fully initialized. Do not reset an incomplete cluster.")
+            if INSTALLED and action == "run":
+                recorded = profile / "installed-release"
+                if not recorded.is_file() or recorded.read_text(encoding="ascii") != release_id():
+                    raise RuntimeError("Installed code changed. Run the installed application with --upgrade after reviewing the backup and release.")
             cluster = Cluster(profile, bin_dir)
             if cluster.status() != 3:
                 raise RuntimeError("Stop the dedicated private cluster before maintenance or launch.")
@@ -343,6 +355,8 @@ def execute(action, supervise, preflight):
                         return 0
                 if action == "upgrade":
                     migrate(env)
+                    if INSTALLED:
+                        (profile / "installed-release").write_text(release_id(), encoding="ascii")
                     print("Private profile backup and module-aware upgrade completed.", flush=True)
                     return 0
                 if action == "restore-check":

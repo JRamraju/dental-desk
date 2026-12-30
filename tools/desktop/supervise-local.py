@@ -28,6 +28,11 @@ SCRIPT = Path(__file__).resolve()
 TOOLS = SCRIPT.parent
 BACKEND_PYTHON = BACKEND / '.venv' / 'Scripts' / 'python.exe'
 BASE_PYTHON = Path(sys.base_prefix) / 'python.exe'
+# Bundled Python is a real relocatable interpreter, not a development venv.
+INSTALLED = (ROOT / 'runtime-manifest.json').is_file()
+if INSTALLED:
+    BACKEND_PYTHON = ROOT / 'python' / 'python.exe'
+    BASE_PYTHON = BACKEND_PYTHON
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -249,6 +254,24 @@ def worker(role: str) -> int:
             [str(BACKEND_PYTHON), "-u", str(SCRIPT), "--backend"],
             cwd=BACKEND,
         )
+    if INSTALLED:
+        if role == "frontend":
+            env = dict(os.environ)
+            env.update({
+                "NODE_ENV": "production", "HOST": "127.0.0.1", "PORT": "3000",
+                "NUXT_API_BASE_URL_SERVER": "http://127.0.0.1:8000",
+                "NUXT_PUBLIC_API_BASE_URL": "http://127.0.0.1:3000",
+                "NUXT_API_PROXY": "true",
+            })
+            return subprocess.call(
+                [str(ROOT / "node" / "node.exe"), str(FRONTEND / ".output" / "server" / "index.mjs")],
+                cwd=FRONTEND, env=env, stdin=subprocess.DEVNULL,
+            )
+        if role == "desktop":
+            # Only the supervising launcher may request shell mode.
+            exe = os.environ["DENTAL_DESK_INSTALLED_EXE"]
+            return subprocess.call([exe, "--managed-shell"], stdin=subprocess.DEVNULL)
+        raise RuntimeError("Unknown installed worker role.")
     scripts = {"frontend": "start-frontend.ps1", "desktop": "start-desktop.ps1"}
     if role not in scripts:
         raise RuntimeError("Unknown worker role.")
@@ -265,14 +288,18 @@ def preflight(*, private: bool = False) -> None:
         raise RuntimeError("This development supervisor is Windows-only.")
     if not BASE_PYTHON.is_file() or not BACKEND_PYTHON.is_file():
         raise RuntimeError("The base Python interpreter or backend venv is missing.")
-    for name in ("node", "pnpm", "cargo", "powershell.exe"):
+    for name in (("powershell.exe",) if INSTALLED else ("node", "pnpm", "cargo", "powershell.exe")):
         if not shutil.which(name):
             raise RuntimeError(f"{name} is not available on PATH.")
+    if INSTALLED:
+        for path in (ROOT / "node" / "node.exe", FRONTEND / ".output" / "server" / "index.mjs"):
+            if not path.is_file():
+                raise RuntimeError("Installed runtime is incomplete.")
     if not private and not (BACKEND / ".env").is_file():
         raise RuntimeError("Missing backend/.env. Complete Phase 02 configuration first.")
-    if not (FRONTEND / "node_modules" / ".bin" / "nuxt.cmd").is_file():
+    if not INSTALLED and not (FRONTEND / "node_modules" / ".bin" / "nuxt.cmd").is_file():
         raise RuntimeError("Run pnpm install --frozen-lockfile from frontend first.")
-    if not (FRONTEND / "module_layers" / "agenda" / "frontend").is_dir():
+    if not INSTALLED and not (FRONTEND / "module_layers" / "agenda" / "frontend").is_dir():
         raise RuntimeError("Repair the module_layers symbolic link first.")
     if not os.environ.get("WEASYPRINT_DLL_DIRECTORIES"):
         os.environ["WEASYPRINT_DLL_DIRECTORIES"] = r"C:\msys64\ucrt64\bin"
@@ -325,6 +352,9 @@ if __name__ == "__main__":
         raise SystemExit(worker(sys.argv[2]))
     if sys.argv[1:] == ["--backend"]:
         raise SystemExit(run_backend())
+    if INSTALLED and len(sys.argv) == 4 and sys.argv[1] == "--installed":
+        from installed_entry import main as installed_main
+        raise SystemExit(installed_main(sys.argv[2], sys.argv[3], supervise, preflight))
     if len(sys.argv) == 3 and sys.argv[1] == "--private":
         from private_postgres import execute
         raise SystemExit(execute(sys.argv[2], supervise, preflight))
