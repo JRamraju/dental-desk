@@ -26,6 +26,8 @@ BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 SCRIPT = Path(__file__).resolve()
 TOOLS = SCRIPT.parent
+BACKEND_PYTHON = BACKEND / '.venv' / 'Scripts' / 'python.exe'
+BASE_PYTHON = Path(sys.base_prefix) / 'python.exe'
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -138,7 +140,10 @@ class OwnedService:
         self.process = None
         try:
             self.process = subprocess.Popen(
-                [sys.executable, "-u", str(SCRIPT), "--worker", role],
+                # Windows venv python.exe may be a redirector that creates a
+                # child immediately. Use the base interpreter for the gated
+                # bootstrap, then launch the venv from inside the job.
+                [str(BASE_PYTHON), "-I", "-u", str(SCRIPT), "--worker", role],
                 cwd=BACKEND,
                 stdin=subprocess.PIPE,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
@@ -149,11 +154,14 @@ class OwnedService:
             self.process.stdin.write(b"start\n")
             self.process.stdin.flush()
         except BaseException:
-            if self.process is not None:
-                self.process.kill()
-                self.process.wait()
-                self.process.stdin.close()
-            self.job.close()
+            try:
+                if self.process is not None:
+                    if self.process.poll() is None:
+                        self.process.kill()
+                    self.process.wait()
+                    self.process.stdin.close()
+            finally:
+                self.job.close()
             raise
 
     def check(self) -> None:
@@ -233,7 +241,13 @@ def worker(role: str) -> int:
     if sys.stdin.buffer.readline() != b"start\n":
         return 2
     if role == "backend":
-        return run_backend()
+        # The real venv interpreter (including any redirector child) is
+        # now a descendant of the assigned bootstrap. Inherit the pipe
+        # so the backend can observe EOF on supervisor shutdown.
+        return subprocess.call(
+            [str(BACKEND_PYTHON), "-u", str(SCRIPT), "--backend"],
+            cwd=BACKEND,
+        )
     scripts = {"frontend": "start-frontend.ps1", "desktop": "start-desktop.ps1"}
     if role not in scripts:
         raise RuntimeError("Unknown worker role.")
@@ -248,6 +262,8 @@ def worker(role: str) -> int:
 def preflight() -> None:
     if os.name != "nt":
         raise RuntimeError("This development supervisor is Windows-only.")
+    if not BASE_PYTHON.is_file() or not BACKEND_PYTHON.is_file():
+        raise RuntimeError("The base Python interpreter or backend venv is missing.")
     for name in ("node", "pnpm", "cargo", "powershell.exe"):
         if not shutil.which(name):
             raise RuntimeError(f"{name} is not available on PATH.")
@@ -304,4 +320,8 @@ def supervise() -> int:
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--worker":
         raise SystemExit(worker(sys.argv[2]))
+    if sys.argv[1:] == ["--backend"]:
+        raise SystemExit(run_backend())
+    if sys.argv[1:]:
+        raise SystemExit("Unexpected supervisor arguments.")
     raise SystemExit(supervise())
