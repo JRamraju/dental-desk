@@ -1,5 +1,6 @@
 """Application configuration via environment variables."""
 
+import os
 import warnings
 from pathlib import Path
 from typing import ClassVar
@@ -386,4 +387,6 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+# The opt-in Windows private profile supplies an isolated environment.
+# Never merge the existing development .env into a different database.
+settings = Settings(_env_file=None) if os.environ.get("DENTAL_DESK_PRIVATE_PROFILE") == "1" else Settings()

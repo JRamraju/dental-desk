@@ -134,7 +134,7 @@ class WindowsJob:
 
 
 class OwnedService:
-    def __init__(self, role: str):
+    def __init__(self, role: str, env: dict[str, str] | None = None):
         self.role = role
         self.job = WindowsJob()
         self.process = None
@@ -145,6 +145,7 @@ class OwnedService:
                 # bootstrap, then launch the venv from inside the job.
                 [str(BASE_PYTHON), "-I", "-u", str(SCRIPT), "--worker", role],
                 cwd=BACKEND,
+                env=env,
                 stdin=subprocess.PIPE,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
                 close_fds=True,
@@ -259,7 +260,7 @@ def worker(role: str) -> int:
     )
 
 
-def preflight() -> None:
+def preflight(*, private: bool = False) -> None:
     if os.name != "nt":
         raise RuntimeError("This development supervisor is Windows-only.")
     if not BASE_PYTHON.is_file() or not BACKEND_PYTHON.is_file():
@@ -267,7 +268,7 @@ def preflight() -> None:
     for name in ("node", "pnpm", "cargo", "powershell.exe"):
         if not shutil.which(name):
             raise RuntimeError(f"{name} is not available on PATH.")
-    if not (BACKEND / ".env").is_file():
+    if not private and not (BACKEND / ".env").is_file():
         raise RuntimeError("Missing backend/.env. Complete Phase 02 configuration first.")
     if not (FRONTEND / "node_modules" / ".bin" / "nuxt.cmd").is_file():
         raise RuntimeError("Run pnpm install --frozen-lockfile from frontend first.")
@@ -280,12 +281,12 @@ def preflight() -> None:
     port_free(3000)
 
 
-def supervise() -> int:
+def supervise(backend_env: dict[str, str] | None = None) -> int:
     services = []
     try:
-        preflight()
+        preflight(private=backend_env is not None)
         print("Starting local FastAPI (PostgreSQL must already be running).", flush=True)
-        backend = OwnedService("backend")
+        backend = OwnedService("backend", env=backend_env)
         services.append(backend)
         wait_ready("http://127.0.0.1:8000/health/ready", "FastAPI", 120, services)
         wait_ready("http://127.0.0.1:8000/api/v1/auth/setup/status", "Backend setup API", 60, services)
@@ -322,6 +323,9 @@ if __name__ == "__main__":
         raise SystemExit(worker(sys.argv[2]))
     if sys.argv[1:] == ["--backend"]:
         raise SystemExit(run_backend())
+    if len(sys.argv) == 3 and sys.argv[1] == "--private":
+        from private_postgres import execute
+        raise SystemExit(execute(sys.argv[2], supervise, preflight))
     if sys.argv[1:]:
         raise SystemExit("Unexpected supervisor arguments.")
     raise SystemExit(supervise())
