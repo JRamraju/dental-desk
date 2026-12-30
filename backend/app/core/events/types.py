@@ -198,6 +198,7 @@ class EventType:
     TREATMENT_PLAN_TREATMENT_ADDED = "treatment_plan.treatment_added"
     TREATMENT_PLAN_TREATMENT_REMOVED = "treatment_plan.treatment_removed"
     TREATMENT_PLAN_TREATMENT_COMPLETED = "treatment_plan.treatment_completed"
+    TREATMENT_PLAN_VISIT_BILLABLE_COMPLETED = "treatment_plan.visit_billable_completed"
     TREATMENT_PLAN_BUDGET_SYNC_REQUESTED = "treatment_plan.budget_sync_requested"
     # Doctor closed the plan clinically (``draft`` → ``pending``). Payload
     # carries a full snapshot so subscribers (budget for draft creation,

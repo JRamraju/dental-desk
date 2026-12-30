@@ -124,7 +124,7 @@ async def on_appointment_completed(data: dict[str, Any], *, db: AsyncSession) ->
             and plan.status == "active"
             and any(s.status == "pending" for s in item.sessions)
         ):
-            await TreatmentPlanService.complete_item(
+            completed = await TreatmentPlanService.complete_item(
                 db,
                 clinic_id=clinic_uuid,
                 plan_id=item.treatment_plan_id,
@@ -133,6 +133,33 @@ async def on_appointment_completed(data: dict[str, Any], *, db: AsyncSession) ->
                 completed_without_appointment=False,
                 appointment_professional_id=appointment_professional_id,
             )
+            # Full single-session treatment only; never invoice an entire
+            # quote when just one of several billable sessions is performed.
+            if (
+                completed is not None
+                and completed.status == "completed"
+                and len(completed.sessions) == 1
+                and completed.sessions[0].status == "completed"
+                and completed.sessions[0].amount > 0
+                and plan.budget_id is not None
+                and plan.clinic_id == clinic_uuid
+                and str(plan.patient_id) == data.get("patient_id")
+                and user_id is not None
+            ):
+                session = completed.sessions[0]
+                await event_bus.publish(
+                    EventType.TREATMENT_PLAN_VISIT_BILLABLE_COMPLETED,
+                    {
+                        "clinic_id": clinic_id,
+                        "patient_id": str(plan.patient_id),
+                        "budget_id": str(plan.budget_id),
+                        "treatment_id": str(completed.treatment_id),
+                        "session_id": str(session.id),
+                        "amount": str(session.amount),
+                        "actor_id": str(user_id),
+                    },
+                    db=db,
+                )
             continue
 
         # Plan not active (or no pending session): record the clinical fact

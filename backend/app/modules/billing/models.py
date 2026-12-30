@@ -105,6 +105,9 @@ class Invoice(Base, TimestampMixin):
         ForeignKey("invoices.id"), index=True, default=None
     )  # For credit notes
 
+    # Stable source marker, retained on soft deletion. No cross-module FK.
+    automatic_source_session_id: Mapped[UUID | None] = mapped_column(UUID(as_uuid=True))
+
     # Status
     status: Mapped[str] = mapped_column(
         String(20), default="draft"
@@ -195,6 +198,13 @@ class Invoice(Base, TimestampMixin):
         Index("idx_invoices_budget", "budget_id"),
         Index("idx_invoices_credit_note_for", "credit_note_for_id"),
         Index("idx_invoices_series", "series_id"),
+        Index(
+            "uq_invoices_automatic_source_session",
+            "clinic_id",
+            "automatic_source_session_id",
+            unique=True,
+            postgresql_where=text("automatic_source_session_id IS NOT NULL"),
+        ),
         # Fiscal uniqueness backstop (bil_0005, bil_0006). Partial — drafts carry
         # NULL identifiers and must not collide. Enforced at the DB level
         # because number generation being serialized on the series row

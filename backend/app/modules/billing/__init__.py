@@ -116,6 +116,15 @@ class BillingModule(BaseModule):
                 label_key="billingSettings.fields.bankAccountInfo.label",
                 description_key="billingSettings.fields.bankAccountInfo.description",
             ),
+            SettingSpec(
+                key="automatic_visit_drafts",
+                type="boolean",
+                default=False,
+                permission="billing.read",
+                write_permission="billing.admin",
+                label_key="billingSettings.fields.automaticVisitDrafts.label",
+                description_key="billingSettings.fields.automaticVisitDrafts.description",
+            ),
         ]
 
     def get_event_handlers(self) -> dict:
@@ -125,6 +134,7 @@ class BillingModule(BaseModule):
         # to budget lifecycle events again.
         from app.core.events import EventType
 
+        from .automatic_drafts import on_billable_visit_completed
         from .events import on_clinic_created, on_payment_allocated, on_payment_refunded
 
         return {
@@ -133,6 +143,7 @@ class BillingModule(BaseModule):
             # budget's invoices; refunds recompute invoice status.
             EventType.PAYMENT_ALLOCATED: on_payment_allocated,
             EventType.PAYMENT_REFUNDED: on_payment_refunded,
+            EventType.TREATMENT_PLAN_VISIT_BILLABLE_COMPLETED: on_billable_visit_completed,
             # Fresh clinic → default FAC/RECT series.
             EventType.CLINIC_CREATED: on_clinic_created,
         }

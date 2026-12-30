@@ -21,7 +21,12 @@ from app.core.settings.spec import (
 )
 from app.modules.billing.schemas import BillingSettingsResponse, BillingSettingsUpdate
 
-BILLING_KEYS = ["default_payment_term_days", "invoice_footer_text", "bank_account_info"]
+BILLING_KEYS = [
+    "default_payment_term_days",
+    "invoice_footer_text",
+    "bank_account_info",
+    "automatic_visit_drafts",
+]
 
 
 def _spec(**overrides) -> SettingSpec:
@@ -54,6 +59,7 @@ async def test_get_declarations_and_defaults(
         "default_payment_term_days": 30,
         "invoice_footer_text": None,
         "bank_account_info": None,
+        "automatic_visit_drafts": False,
     }
     assert all(setting["writable"] for setting in data["settings"])
     term = data["settings"][0]

@@ -9,11 +9,11 @@ Owner requested continuing the development phases before hands-on testing.
 | Phase 3 native Tauri shell | Window observed; compilation/lockfile and acceptance still pending |
 | Phase 3 GST hook lifecycle, appointment buttons, PDF action | Source committed; runtime verification pending |
 | India GST module installation and configuration | Pending on local database; backup before applying |
-| Automatic invoice draft generation from billable completed treatments | Pending design/implementation; avoid duplicate billing, retain explicit issue approval |
+| Automatic invoice draft generation | Initial opt-in single-session accepted-budget code; migration and acceptance pending; partial/multi-session and ambiguous manual billing excluded |
 | Phase 4 managed backend/frontend lifecycle | Source committed; Windows acceptance pending |
 | Phase 5 private PostgreSQL provisioning/lifecycle | Source committed; fresh-profile, isolation, migration and Windows lifecycle tests pending |
 | Phase 6 frontend desktop compatibility | Initial source committed; print, download, navigation, profile isolation and upload acceptance pending; unsupported external workflows recorded |
-| Phase 7 clinical, financial and module verification | Pending |
+| Phase 7 clinical, financial and module verification | Inventory and acceptance plan prepared; execution deferred; not verified |
 | Phase 8 local storage, security and backup | Pending |
 | Phase 9 Windows installer | Pending |
 | Phase 10 final testing and delivery | Pending |
