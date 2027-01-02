@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isStrongPassword } from '~/utils/passwordPolicy'
 import type { MfaChallenge } from '~/composables/useMfa'
 import type { AuthTokens } from '~/types'
 
@@ -26,8 +27,8 @@ const challenge = ref<MfaChallenge>()
 
 function validate(): boolean {
   if (!password.value) errors.password = t('setup.passwordRequired')
-  else if (password.value.length < 12) errors.password = t('setup.passwordTooShort')
-  else if (!/[a-zA-Z]/.test(password.value) || !/\d/.test(password.value)) errors.password = t('setup.passwordWeak')
+  else if (Array.from(password.value).length < 8) errors.password = t('setup.passwordTooShort')
+  else if (!isStrongPassword(password.value)) errors.password = t('setup.passwordWeak')
   else errors.password = ''
   errors.passwordConfirm = password.value === passwordConfirm.value ? '' : t('setup.passwordMismatch')
   return !errors.password && !errors.passwordConfirm
@@ -121,7 +122,6 @@ async function verified() {
           :label="t('setup.password')"
           name="password"
           :error="errors.password || undefined"
-          :help="t('setup.passwordHint')"
         >
           <UInput
             v-model="password"
@@ -131,6 +131,7 @@ async function verified() {
             autocomplete="new-password"
             :disabled="isLoading"
           />
+          <PasswordRequirements :password="password" />
         </UFormField>
 
         <UFormField

@@ -58,11 +58,11 @@ async def test_two_requests_on_one_link_set_the_password_once(
         )
         return r.status_code
 
-    outcomes = await asyncio.gather(consume("FirstPass123"), consume("SecondPass123"))
+    outcomes = await asyncio.gather(consume("FirstPass123!"), consume("SecondPass123!"))
 
     assert sorted(outcomes) == [200, 400]
-    winner = "FirstPass123" if outcomes[0] == 200 else "SecondPass123"
-    loser = "SecondPass123" if winner == "FirstPass123" else "FirstPass123"
+    winner = "FirstPass123!" if outcomes[0] == 200 else "SecondPass123!"
+    loser = "SecondPass123!" if winner == "FirstPass123!" else "FirstPass123!"
     ok = await client.post(
         "/api/v1/auth/login", data={"username": "race@example.com", "password": winner}
     )
@@ -89,7 +89,7 @@ async def test_a_request_waiting_on_the_row_sees_the_link_already_used(
 
         waiting = asyncio.create_task(
             client.post(
-                "/api/v1/auth/set-password", json={"token": token, "password": "LatePassword123"}
+                "/api/v1/auth/set-password", json={"token": token, "password": "LatePassword123!"}
             )
         )
         await asyncio.sleep(0.3)
@@ -101,6 +101,6 @@ async def test_a_request_waiting_on_the_row_sees_the_link_already_used(
 
     assert r.status_code == 400, r.text
     refused = await client.post(
-        "/api/v1/auth/login", data={"username": "race@example.com", "password": "LatePassword123"}
+        "/api/v1/auth/login", data={"username": "race@example.com", "password": "LatePassword123!"}
     )
     assert refused.status_code == 401

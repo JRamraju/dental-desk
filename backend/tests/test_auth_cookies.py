@@ -21,7 +21,7 @@ _SETUP_PAYLOAD = {
     "admin_first_name": "Ana",
     "admin_last_name": "Admin",
     "admin_email": "admin@example.com",
-    "admin_password": "SecurePass1234",
+    "admin_password": "SecurePass1234!",
     "clinic_name": "Clinic",
     "clinic_tax_id": "B12345678",
 }
@@ -35,7 +35,7 @@ async def _bootstrap(client: AsyncClient) -> None:
 
 async def _login(client: AsyncClient):
     return await client.post(
-        LOGIN, data={"username": "admin@example.com", "password": "SecurePass1234"}
+        LOGIN, data={"username": "admin@example.com", "password": "SecurePass1234!"}
     )
 
 
@@ -256,7 +256,7 @@ async def test_production_cookies_drop_secure_only_over_plain_http(
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
     resp = await client.post(
         LOGIN,
-        data={"username": "admin@example.com", "password": "SecurePass1234"},
+        data={"username": "admin@example.com", "password": "SecurePass1234!"},
         headers=headers,
     )
     assert resp.status_code == 200, resp.text
@@ -347,7 +347,7 @@ async def test_split_host_login_warns_with_the_cookie_domain_to_set(
     with caplog.at_level(logging.WARNING, logger="app.core.auth.cookies"):
         resp = await client.post(
             LOGIN,
-            data={"username": "admin@example.com", "password": "SecurePass1234"},
+            data={"username": "admin@example.com", "password": "SecurePass1234!"},
             headers={"Host": "api-demo.example.com", "Origin": "https://demo.example.com"},
         )
     assert resp.status_code == 200, resp.text
@@ -373,7 +373,7 @@ async def test_public_suffix_host_is_told_to_use_the_proxy_not_cookie_domain(
     with caplog.at_level(logging.WARNING, logger="app.core.auth.cookies"):
         resp = await client.post(
             LOGIN,
-            data={"username": "admin@example.com", "password": "SecurePass1234"},
+            data={"username": "admin@example.com", "password": "SecurePass1234!"},
             headers={"Host": "api.onrender.com", "Origin": "https://app.onrender.com"},
         )
     assert resp.status_code == 200, resp.text
@@ -390,7 +390,7 @@ async def test_no_warning_for_one_host_or_when_cookie_domain_is_set(
     from app.core.auth import cookies
 
     await _bootstrap(client)
-    creds = {"username": "admin@example.com", "password": "SecurePass1234"}
+    creds = {"username": "admin@example.com", "password": "SecurePass1234!"}
 
     # Same host for app and API: nothing to warn about.
     monkeypatch.setattr(cookies, "_HOST_ONLY_WARNED", False)

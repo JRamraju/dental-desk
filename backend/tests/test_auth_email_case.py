@@ -18,7 +18,7 @@ from app.core.auth.models import Clinic, ClinicMembership, User
 from app.core.auth.schemas import SystemSetup, UserCreate, UserUpdate
 from app.core.auth.service import hash_password
 
-PASSWORD = "TestPass1234"
+PASSWORD = "TestPass1234!"
 
 
 async def _staff(db: AsyncSession, clinic: Clinic, email: str) -> User:

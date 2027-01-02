@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isStrongPassword } from '~/utils/passwordPolicy'
 import type { CodeLang } from '~/types'
 import {
   browserTimezone,
@@ -144,10 +145,9 @@ function validateAccount(): boolean {
   else if (!EMAIL_RE.test(email)) errors.email = t('setup.emailInvalid')
   else errors.email = ''
 
-  // Mirror the backend strength check (#354): 12+ chars with a letter and a digit.
   if (!form.password) errors.password = t('setup.passwordRequired')
-  else if (form.password.length < 12) errors.password = t('setup.passwordTooShort')
-  else if (!/[a-zA-Z]/.test(form.password) || !/\d/.test(form.password)) {
+  else if (Array.from(form.password).length < 8) errors.password = t('setup.passwordTooShort')
+  else if (!isStrongPassword(form.password)) {
     errors.password = t('setup.passwordWeak')
   } else errors.password = ''
 
@@ -372,7 +372,6 @@ async function onSubmit() {
           :label="t('setup.password')"
           name="password"
           :error="errors.password || undefined"
-          :help="t('setup.passwordHint')"
         >
           <UInput
             v-model="form.password"
@@ -382,6 +381,7 @@ async function onSubmit() {
             autocomplete="new-password"
             :disabled="isLoading"
           />
+          <PasswordRequirements :password="form.password" />
         </UFormField>
 
         <UFormField

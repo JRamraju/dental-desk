@@ -34,10 +34,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
-# Length beats composition rules (#354): 12 is the floor NIST 800-63B
-# calls out once composition checks are kept minimal; the letter+number
-# check stays because it's what the UI already teaches.
-MIN_PASSWORD_LENGTH = 12
+# Dental Desk staff password policy: eight characters minimum; longer is allowed.
+MIN_PASSWORD_LENGTH = 8
 # bcrypt's limit, in UTF-8 bytes: bcrypt 5 raises past it (#1051).
 MAX_PASSWORD_BYTES = 72
 
@@ -55,11 +53,18 @@ def validate_password_strength(password: str) -> tuple[bool, str]:
             "(72 unaccented characters, fewer with accents or other alphabets)"
         )
 
-    has_letter = any(c.isalpha() for c in password)
-    has_number = any(c.isdigit() for c in password)
-
-    if not has_letter or not has_number:
-        return False, "Password must contain at least one letter and one number"
+    if not any("A" <= c <= "Z" for c in password):
+        return False, "Password must contain an uppercase letter (A-Z)"
+    if not any("a" <= c <= "z" for c in password):
+        return False, "Password must contain a lowercase letter (a-z)"
+    if not any("0" <= c <= "9" for c in password):
+        return False, "Password must contain a number (0-9)"
+    if not any(
+        33 <= ord(c) <= 47 or 58 <= ord(c) <= 64
+        or 91 <= ord(c) <= 96 or 123 <= ord(c) <= 126
+        for c in password
+    ):
+        return False, "Password must contain a special character"
 
     return True, ""
 

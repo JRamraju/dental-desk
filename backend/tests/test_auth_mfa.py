@@ -23,7 +23,7 @@ from app.core.auth.service import create_invite_token, hash_password
 
 AUTH = "/api/v1/auth"
 POLICY = f"{AUTH}/clinic/settings/mfa"
-PASSWORD = "TestPass1234"
+PASSWORD = "TestPass1234!"
 EMAIL = "test@example.com"
 
 

@@ -57,7 +57,7 @@ _SETUP_PAYLOAD = {
     "admin_first_name": "Admin",
     "admin_last_name": "User",
     "admin_email": "admin@example.com",
-    "admin_password": "SecurePass123",
+    "admin_password": "SecurePass123!",
     "clinic_name": "My Clinic",
     "clinic_tax_id": "B12345678",
 }
@@ -112,11 +112,11 @@ async def test_setup_rejected_when_initialized(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_password_floor_is_12(client: AsyncClient) -> None:
+async def test_password_floor_is_8(client: AsyncClient) -> None:
     """#354: length beats composition — 11 characters is rejected even with
     letters and digits; 12 passes the length gate."""
     resp = await client.post(
-        "/api/v1/auth/setup", json={**_SETUP_PAYLOAD, "admin_password": "Abcdefghij1"}
+        "/api/v1/auth/setup", json={**_SETUP_PAYLOAD, "admin_password": "Abcde1!"}
     )
     assert resp.status_code in (400, 422), resp.text
     assert "12" in resp.text
@@ -139,7 +139,7 @@ async def test_login(client: AsyncClient) -> None:
 
     response = await client.post(
         "/api/v1/auth/login",
-        data={"username": "admin@example.com", "password": "SecurePass123"},
+        data={"username": "admin@example.com", "password": "SecurePass123!"},
     )
     assert response.status_code == 200
     data = response.json()

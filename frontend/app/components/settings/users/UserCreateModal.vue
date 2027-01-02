@@ -9,6 +9,7 @@
  */
 import type { UserCreate, UserRole } from '~/types'
 import { intlLocale } from '~/utils/intlLocale'
+import { isStrongPassword } from '~/utils/passwordPolicy'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void, (e: 'saved'): void }>()
@@ -50,6 +51,7 @@ watch(() => props.open, (open) => {
 })
 
 async function submit() {
+  if (isCreating.value || (form.value.password && !isStrongPassword(form.value.password))) return
   isCreating.value = true
   const data: UserCreate = {
     email: form.value.email,
@@ -98,9 +100,9 @@ const expiresLabel = computed(() =>
 </script>
 
 <template>
-  <UModal v-model:open="isOpen">
+  <UModal v-model:open="isOpen" :ui="{ content: 'max-h-[calc(100dvh-2rem)] overflow-hidden' }">
     <template #content>
-      <UCard>
+      <UCard :ui="{ root: 'flex min-h-0 flex-col max-h-[calc(100dvh-2rem)] overflow-hidden', header: 'shrink-0', body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-0 sm:p-0' }">
         <template #header>
           <div class="flex items-center gap-2">
             <UIcon
@@ -116,7 +118,7 @@ const expiresLabel = computed(() =>
         <!-- Invite link panel -->
         <div
           v-if="invite"
-          class="space-y-4"
+          class="space-y-4 overflow-y-auto p-4 sm:p-6"
         >
           <p class="text-body text-muted">
             {{ t('settings.invite.linkHelp', { name: invite.name, date: expiresLabel }) }}
@@ -163,9 +165,10 @@ const expiresLabel = computed(() =>
         <form
           v-else
           method="post"
-          class="space-y-4"
+          class="flex min-h-0 flex-1 flex-col overflow-hidden"
           @submit.prevent="submit"
         >
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <UFormField :label="t('common.firstName')">
               <UInput
@@ -233,11 +236,15 @@ const expiresLabel = computed(() =>
               autocomplete="new-password"
               :placeholder="t('settings.invite.passwordOptionalPlaceholder')"
             />
+            <PasswordRequirements :password="form.password" />
           </UFormField>
+          </div>
 
-          <div class="flex justify-end gap-2 pt-4">
+          <div class="flex shrink-0 justify-end gap-2 border-t border-default bg-default p-4 sm:px-6">
             <UButton
+              type="button"
               variant="ghost"
+              :disabled="isCreating"
               @click="isOpen = false"
             >
               {{ t('common.cancel') }}
@@ -245,6 +252,7 @@ const expiresLabel = computed(() =>
             <UButton
               type="submit"
               :loading="isCreating"
+              :disabled="isCreating || (!!form.password && !isStrongPassword(form.password))"
               :icon="form.password ? undefined : 'i-lucide-link'"
             >
               {{ form.password ? t('settings.createUser') : t('settings.invite.createAndLink') }}
