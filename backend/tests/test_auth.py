@@ -246,3 +246,37 @@ async def test_list_users_lives_under_read(
     """GET /users is gated by admin.users.read, not .write (#556)."""
     response = await client.get("/api/v1/auth/users", headers=auth_headers)
     assert response.status_code == 200, response.text
+
+
+@pytest.mark.asyncio
+async def test_archive_and_reactivate_staff_preserves_membership(
+    client: AsyncClient, auth_headers: dict[str, str], test_clinic
+) -> None:
+    email = "archive-staff@example.com"
+    password = "Test123!"
+    created = await client.post(
+        "/api/v1/auth/users",
+        json={"email": email, "password": password, "first_name": "Archive",
+              "last_name": "Staff", "role": "receptionist"},
+        headers=auth_headers,
+    )
+    assert created.status_code == 201, created.text
+    user_id = created.json()["data"]["id"]
+    url = f"/api/v1/auth/users/{user_id}"
+
+    archived = await client.put(url, json={"is_active": False}, headers=auth_headers)
+    assert archived.status_code == 200, archived.text
+    assert archived.json()["data"]["is_active"] is False
+    listed = await client.get("/api/v1/auth/users", headers=auth_headers)
+    assert listed.status_code == 200
+    assert any(u["id"] == user_id and not u["is_active"] for u in listed.json()["data"])
+    denied = await client.post("/api/v1/auth/login", data={"username": email, "password": password})
+    assert denied.status_code in (400, 401, 403), denied.text
+
+    restored = await client.put(url, json={"is_active": True}, headers=auth_headers)
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["data"]["id"] == user_id
+    assert restored.json()["data"]["role"] == "receptionist"
+    assert restored.json()["data"]["is_active"] is True
+    login = await client.post("/api/v1/auth/login", data={"username": email, "password": password})
+    assert login.status_code == 200, login.text

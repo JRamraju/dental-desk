@@ -25,8 +25,15 @@ const ROLE_ORDER: Record<UserRole, number> = {
   receptionist: 4
 }
 
+const statusFilter = ref<'all' | 'active' | 'archived'>('all')
+const statusFilters = [
+  { label: 'All users', value: 'all' },
+  { label: 'Active', value: 'active' },
+  { label: 'Archived', value: 'archived' }
+]
 const sortedUsers = computed(() => {
-  return [...users.value].sort((a, b) => {
+  return users.value.filter(user => statusFilter.value === 'all'
+    || user.is_active === (statusFilter.value === 'active')).sort((a, b) => {
     if (a.is_active !== b.is_active) return a.is_active ? -1 : 1
     const ra = ROLE_ORDER[a.role] ?? 99
     const rb = ROLE_ORDER[b.role] ?? 99
@@ -104,6 +111,25 @@ watch(editSelectedRole, (role) => {
     editIsProfessional.value = PROFESSIONAL_ROLES.includes(role)
   }
 })
+
+// Archive is reversible deactivation, not membership removal.
+const statusTarget = ref<ClinicUser | null>(null)
+const changingStatus = ref(false)
+function openStatusChange(user: ClinicUser) {
+  if (!isAdmin.value || isCurrentUser(user.id) || changingStatus.value) return
+  statusTarget.value = user
+}
+async function confirmStatusChange() {
+  const user = statusTarget.value
+  if (!user || !isAdmin.value || isCurrentUser(user.id) || changingStatus.value) return
+  changingStatus.value = true
+  try {
+    const result = await updateUser(user.id, { is_active: !user.is_active })
+    if (result) statusTarget.value = null
+  } finally {
+    changingStatus.value = false
+  }
+}
 
 const showDelete = ref(false)
 const isDeleting = ref(false)
@@ -254,6 +280,17 @@ async function handleDelete() {
       />
     </div>
 
+    <div class="mb-4 flex items-center gap-2">
+      <span class="text-sm text-muted">Status</span>
+      <USelect
+        v-model="statusFilter"
+        :items="statusFilters"
+        value-key="value"
+        aria-label="Filter users by status"
+        class="min-w-36"
+      />
+    </div>
+
     <div
       v-if="isLoading"
       class="space-y-3"
@@ -264,10 +301,10 @@ async function handleDelete() {
     </div>
 
     <div
-      v-else-if="users.length === 0"
+      v-else-if="sortedUsers.length === 0"
       class="text-center py-8 text-muted"
     >
-      {{ t('settings.noUsers') }}
+      {{ statusFilter === 'archived' ? 'No archived users' : statusFilter === 'active' ? 'No active users' : t('settings.noUsers') }}
     </div>
 
     <div
@@ -298,7 +335,7 @@ async function handleDelete() {
             </p>
           </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 sm:justify-end">
           <UBadge
             :color="getRoleBadgeColor(user.role)"
             variant="subtle"
@@ -314,12 +351,22 @@ async function handleDelete() {
             {{ t('settings.isProfessional') }}
           </UBadge>
           <UBadge
-            v-if="!user.is_active"
-            color="error"
+            :color="user.is_active ? 'success' : 'neutral'"
             variant="subtle"
           >
-            {{ t('common.inactive') }}
+            {{ user.is_active ? 'Active' : 'Archived' }}
           </UBadge>
+          <UButton
+            v-if="isAdmin && !isCurrentUser(user.id)"
+            :icon="user.is_active ? 'i-lucide-archive' : 'i-lucide-user-check'"
+            size="xs"
+            variant="soft"
+            :color="user.is_active ? 'neutral' : 'success'"
+            :disabled="changingStatus"
+            @click="openStatusChange(user)"
+          >
+            {{ user.is_active ? 'Archive' : 'Change to Active' }}
+          </UButton>
           <UButton
             v-if="user.is_active"
             icon="i-lucide-link"
@@ -354,7 +401,8 @@ async function handleDelete() {
             size="xs"
             variant="ghost"
             color="error"
-            :aria-label="t('settings.deleteUser')"
+            aria-label="Remove from clinic (not archive)"
+            title="Remove from clinic (not archive)"
             @click="openDelete(user)"
           />
         </div>
@@ -570,7 +618,37 @@ async function handleDelete() {
       </template>
     </UModal>
 
-    <!-- Delete modal -->
+    <!-- Reversible account status change -->
+    <UModal
+      :open="statusTarget !== null"
+      :title="statusTarget?.is_active ? 'Archive user' : 'Change to Active'"
+      :dismissible="!changingStatus"
+      @update:open="value => { if (!value && !changingStatus) statusTarget = null }"
+    >
+      <template #body>
+        <p v-if="statusTarget">
+          {{ statusTarget.first_name }} {{ statusTarget.last_name }}:
+          {{ statusTarget.is_active
+            ? 'Archive this account? Sign-in will be disabled, but the user and clinic membership will be retained.'
+            : 'Reactivate this account? The user can sign in again with their existing credentials and permissions.' }}
+        </p>
+      </template>
+      <template #footer>
+        <UButton color="neutral" variant="ghost" :disabled="changingStatus" @click="statusTarget = null">
+          {{ t('common.cancel') }}
+        </UButton>
+        <UButton
+          :color="statusTarget?.is_active ? 'warning' : 'success'"
+          :loading="changingStatus"
+          :disabled="changingStatus"
+          @click="confirmStatusChange"
+        >
+          {{ statusTarget?.is_active ? 'Archive user' : 'Change to Active' }}
+        </UButton>
+      </template>
+    </UModal>
+
+    <!-- Remove clinic membership (not reversible archive) -->
     <UModal v-model:open="showDelete">
       <template #content>
         <UCard>
@@ -581,7 +659,7 @@ async function handleDelete() {
                 class="w-5 h-5 text-danger-accent"
               />
               <h3 class="font-semibold text-default">
-                {{ t('settings.deleteUser') }}
+                Remove from clinic
               </h3>
             </div>
           </template>

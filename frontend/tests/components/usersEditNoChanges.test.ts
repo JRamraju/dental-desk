@@ -23,3 +23,24 @@ it('closes an unchanged edit without an update request', async () => {
   expect(state.editing).toBeNull()
   page.unmount()
 })
+
+
+it('archives and reactivates through the existing status-only API', async () => {
+  updateUser.mockReset()
+  const user = { id: '1', email: 'staff@example.org', first_name: 'Test', last_name: 'User', role: 'dentist', is_active: true, is_professional: true }
+  const page = mount(UsersPage, { global: { stubs: { UButton: true, UModal: true, UserCreateModal: true } } })
+  const state = page.vm.$.setupState
+  updateUser.mockResolvedValue({ ...user, is_active: false })
+  state.openStatusChange(user)
+  await state.confirmStatusChange()
+  expect(updateUser).toHaveBeenLastCalledWith('1', { is_active: false })
+  expect(state.statusTarget).toBeNull()
+  updateUser.mockResolvedValue(user)
+  state.openStatusChange({ ...user, is_active: false })
+  await state.confirmStatusChange()
+  expect(updateUser).toHaveBeenLastCalledWith('1', { is_active: true })
+  expect(state.statusTarget).toBeNull()
+  state.openStatusChange({ ...user, id: 'admin' })
+  expect(state.statusTarget).toBeNull()
+  page.unmount()
+})
