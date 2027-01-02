@@ -12,7 +12,7 @@ type Variable = { key: string, example: string | number | object[] | null, optio
 type Selection = { editable: boolean, current: Copy | null, has_override: boolean, default_locale: string | null, variables: Variable[] }
 type ValidationError = { code: string, field: Field, line: number, variable?: string }
 
-const { t, locale: uiLocale } = useI18n()
+const { t } = useI18n()
 const api = useApi()
 const { can } = usePermissions()
 const { notificationTypes } = useNotificationSettings()
@@ -38,7 +38,7 @@ const types = computed(() => {
 })
 const channel = ref<Channel>('email')
 const type = ref('appointment_confirmation')
-const language = ref(communicationLanguages.find(item => item.value === uiLocale.value)?.value ?? 'es')
+const language = ref('en')
 const path = computed(() => `/api/v1/notifications/templates/editor/${type.value}`)
 const query = computed(() => ({ channel: channel.value, locale: language.value }))
 
@@ -211,7 +211,7 @@ onMounted(load)
       <UFormField :label="label('language')">
         <USelect
           :model-value="language"
-          :items="communicationLanguages"
+          :items="communicationLanguages.filter(item => item.value === 'en')"
           :disabled="!!pending"
           class="w-full"
           @update:model-value="value => choose(() => { language = value })"

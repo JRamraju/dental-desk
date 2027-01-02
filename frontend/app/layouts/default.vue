@@ -136,7 +136,7 @@ function isActive(to: string): boolean {
         <NuxtLink
           to="/"
           class="flex items-center gap-2 overflow-hidden"
-          aria-label="DentalPin"
+          aria-label="Dental Desk"
         >
           <img
             src="/logo-icon.svg"
@@ -149,7 +149,7 @@ function isActive(to: string): boolean {
             v-if="!isSidebarCollapsed"
             class="text-h2 text-default truncate"
           >
-            DentalPin
+            Dental Desk
           </span>
         </NuxtLink>
       </div>
@@ -267,7 +267,7 @@ function isActive(to: string): boolean {
             <NuxtLink
               to="/"
               class="flex items-center gap-2 overflow-hidden"
-              aria-label="DentalPin"
+              aria-label="Dental Desk"
               @click="mobileNavOpen = false"
             >
               <img
@@ -277,7 +277,7 @@ function isActive(to: string): boolean {
                 height="32"
                 class="shrink-0"
               >
-              <span class="text-h2 text-default truncate">DentalPin</span>
+              <span class="text-h2 text-default truncate">Dental Desk</span>
             </NuxtLink>
             <UButton
               variant="ghost"
@@ -413,7 +413,7 @@ function isActive(to: string): boolean {
           color="neutral"
           size="sm"
           :icon="isSidebarCollapsed ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'"
-          :aria-label="t('nav.toggleSidebar', 'Alternar barra lateral')"
+          :aria-label="t('nav.toggleSidebar', 'Toggle sidebar')"
           @click="toggleSidebar"
         />
 

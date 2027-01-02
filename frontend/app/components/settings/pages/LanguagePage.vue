@@ -1,26 +1,15 @@
 <script setup lang="ts">
 const { t } = useI18n()
-const { currentLocale, availableLocales, changeLocale } = useLocale()
 </script>
 
 <template>
-  <SectionCard
-    icon="i-lucide-languages"
-    :title="t('settings.language')"
-  >
-    <p class="text-caption text-subtle mb-4">
-      {{ t('settings.languageDescription') }}
-    </p>
-
-    <div class="flex gap-2">
-      <UButton
-        v-for="loc in availableLocales"
-        :key="loc.code"
-        :variant="currentLocale === loc.code ? 'solid' : 'outline'"
-        @click="changeLocale(loc.code)"
-      >
-        {{ loc.name }}
-      </UButton>
+  <SectionCard icon="i-lucide-languages" :title="t('settings.language')">
+    <div class="flex items-center gap-2">
+      <UIcon name="i-lucide-check-circle" class="text-success" />
+      <span class="font-medium">English</span>
     </div>
+    <p class="mt-2 text-caption text-subtle">
+      Dental Desk uses English for the application interface.
+    </p>
   </SectionCard>
 </template>

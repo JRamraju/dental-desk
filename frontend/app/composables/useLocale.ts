@@ -2,20 +2,12 @@ import { STORAGE_KEYS } from '~/constants/storage'
 import type { CodeLang } from '~/types'
 
 export function useLocale() {
-  const { locale, setLocale, locales } = useI18n()
+  const { locale, setLocale } = useI18n()
+  const availableLocales = computed(() => [{ code: 'en' as CodeLang, name: 'English' }])
 
-  const availableLocales = computed(() =>
-    (locales.value as Array<{ code: CodeLang, name: string }>).map(l => ({
-      code: l.code,
-      name: l.name
-    }))
-  )
-
-  async function changeLocale(code: CodeLang): Promise<void> {
-    if (import.meta.client) {
-      localStorage.setItem(STORAGE_KEYS.LOCALE, code)
-    }
-    await setLocale(code)
+  async function changeLocale(_code: CodeLang): Promise<void> {
+    if (import.meta.client) localStorage.setItem(STORAGE_KEYS.LOCALE, 'en')
+    if (locale.value !== 'en') await setLocale('en')
   }
 
   return {

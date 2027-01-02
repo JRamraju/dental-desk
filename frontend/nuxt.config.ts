@@ -89,7 +89,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: process.env.DENTAL_DESK_DESKTOP === '1' ? 'Dental Desk' : 'DentalPin',
+      title: 'Dental Desk',
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }
       ]
@@ -226,17 +226,8 @@ export default defineNuxtConfig({
     lazy: true,
     langDir: 'locales',
     strategy: 'no_prefix',
-    // Persist the chosen locale in a cookie the server can read, so SSR
-    // renders in the user's language. Locale-dependent DOM *attributes*
-    // (placeholder, title, aria-label) are not patched during hydration,
-    // so an English server render used to survive until the next
-    // client-side navigation (#235, #202). First visit without the
-    // cookie falls back to Accept-Language, then to `en`.
-    detectBrowserLanguage: {
-      useCookie: true,
-      cookieKey: 'dentalpin_locale',
-      fallbackLocale: 'en'
-    }
+    // Dental Desk staff UI is English-only; do not restore browser/cookie language.
+    detectBrowserLanguage: false
   },
 
   // Pre-bundle every `i-lucide-*` icon referenced in source into the client

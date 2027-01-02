@@ -11,7 +11,7 @@ const isPublicPage = computed(() => {
 })
 
 function formatAppTitle(titleChunk?: string) {
-  return titleChunk && titleChunk !== 'DentalPin' ? `${titleChunk} · DentalPin` : 'DentalPin'
+  return titleChunk && titleChunk !== 'Dental Desk' ? `${titleChunk} · Dental Desk` : 'Dental Desk'
 }
 
 // @nuxt/ui does not ship Tamil or Telugu locales yet; fall back to English for
@@ -41,7 +41,7 @@ useHead(() => ({
 }))
 
 useSeoMeta({
-  title: 'DentalPin',
+  title: 'Dental Desk',
   description: t('app.tagline')
 })
 </script>
