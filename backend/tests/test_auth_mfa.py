@@ -23,7 +23,7 @@ from app.core.auth.service import create_invite_token, hash_password
 
 AUTH = "/api/v1/auth"
 POLICY = f"{AUTH}/clinic/settings/mfa"
-PASSWORD = "TestPass1234!"
+PASSWORD = "TestPass1234"
 EMAIL = "test@example.com"
 
 
@@ -223,11 +223,11 @@ async def test_required_invite_returns_enrollment_without_session(
     invite, _ = create_invite_token(user.id, user.token_version)
     client.cookies.clear()
     response = await client.post(
-        f"{AUTH}/set-password", json={"token": invite, "password": PASSWORD}
+        f"{AUTH}/set-password", json={"token": invite, "password": "TestPass1234!"}
     )
     assert_challenge(response, "enroll")
     assert (await client.get(f"{AUTH}/me")).status_code == 401
-    used = await client.post(f"{AUTH}/set-password", json={"token": invite, "password": PASSWORD})
+    used = await client.post(f"{AUTH}/set-password", json={"token": invite, "password": "TestPass1234!"})
     assert used.status_code == 400
 
 
