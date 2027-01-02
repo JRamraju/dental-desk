@@ -88,16 +88,30 @@ fn main() {
                     }
                 })
                 .on_menu_event(|window, event| {
-                    let result = match event.id().as_ref() {
-                        "print_page" => window.eval("window.print()"),
-                        "refresh_page" => window.eval("window.location.reload()"),
-                        "close_window" => window.close(),
-                        _ => return,
-                    };
-                    if result.is_err() {
-                        eprintln!("Desktop menu action failed.");
-                    }
-                });
+    let result = match event.id().as_ref() {
+        "print_page" => window
+            .get_webview_window(window.label())
+            .ok_or(tauri::Error::WebviewNotFound)
+            .and_then(|webview| {
+                webview.eval("window.print()")
+            }),
+
+        "refresh_page" => window
+            .get_webview_window(window.label())
+            .ok_or(tauri::Error::WebviewNotFound)
+            .and_then(|webview| {
+                webview.eval("window.location.reload()")
+            }),
+
+        "close_window" => window.close(),
+
+        _ => return,
+    };
+
+    if let Err(error) = result {
+        eprintln!("Desktop menu action failed: {error}");
+    }
+});
             if private {
                 let directory = app.path().app_local_data_dir()?.join("private-webview");
                 std::fs::create_dir_all(&directory)?;
@@ -165,7 +179,9 @@ mod tests {
 
     #[test]
     fn external_help_is_strictly_scoped() {
-        assert!(is_external_help(&Url::parse("https://docs.dentalpin.com/en/").unwrap()));
+        assert!(is_external_help(
+            &Url::parse("https://docs.dentalpin.com/en/").unwrap()
+        ));
         for value in [
             "http://docs.dentalpin.com/",
             "https://docs.dentalpin.com.example.com/",

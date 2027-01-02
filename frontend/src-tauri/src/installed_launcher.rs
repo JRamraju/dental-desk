@@ -10,14 +10,21 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 #[link(name = "user32")]
 extern "system" {
-    fn MessageBoxW(hwnd: *mut std::ffi::c_void, text: *const u16, caption: *const u16, flags: u32) -> i32;
+    fn MessageBoxW(
+        hwnd: *mut std::ffi::c_void,
+        text: *const u16,
+        caption: *const u16,
+        flags: u32,
+    ) -> i32;
 }
 
 fn message(text: &str) {
     let text: Vec<u16> = text.encode_utf16().chain([0]).collect();
     let title: Vec<u16> = "Dental Desk".encode_utf16().chain([0]).collect();
     // Both strings are NUL terminated and live for the duration of the call.
-    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), 0x10); }
+    unsafe {
+        MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), 0x10);
+    }
 }
 
 pub fn is_managed_shell() -> bool {
@@ -41,7 +48,10 @@ pub fn launch() -> i32 {
 
 fn run() -> std::io::Result<i32> {
     let exe = std::env::current_exe()?;
-    let root: PathBuf = exe.parent().ok_or_else(|| std::io::Error::other("Missing install path"))?.join("runtime");
+    let root: PathBuf = exe
+        .parent()
+        .ok_or_else(|| std::io::Error::other("Missing install path"))?
+        .join("runtime");
     let action = match std::env::args().nth(1).as_deref() {
         None => "run",
         Some("--upgrade") => "upgrade",
@@ -57,7 +67,11 @@ fn run() -> std::io::Result<i32> {
     }
     let status = Command::new(root.join("python").join("python.exe"))
         .args(["-E", "-B", "-u"])
-        .arg(root.join("tools").join("desktop").join("supervise-local.py"))
+        .arg(
+            root.join("tools")
+                .join("desktop")
+                .join("supervise-local.py"),
+        )
         .arg("--installed")
         .arg(&exe)
         .arg(action)
