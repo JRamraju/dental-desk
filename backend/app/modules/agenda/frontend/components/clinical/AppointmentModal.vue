@@ -718,13 +718,16 @@ function openPatientFile() {
   <UModal
     :open="open"
     :fullscreen="isMobile"
+    :ui="{ content: isMobile ? 'overflow-hidden' : 'sm:max-w-3xl max-h-[calc(100dvh-2rem)] overflow-hidden' }"
     @update:open="$emit('update:open', $event)"
   >
     <template #content>
       <UCard
         :ui="{
-          root: isMobile ? 'h-full flex flex-col' : 'sm:max-w-2xl',
-          body: isMobile ? 'flex-1 min-h-0 overflow-hidden p-0' : ''
+          root: isMobile ? 'h-full min-h-0 flex flex-col overflow-hidden' : 'flex min-h-0 flex-col max-h-[calc(100dvh-2rem)] overflow-hidden',
+          header: 'shrink-0 px-4 py-3 sm:px-6 sm:py-4',
+          body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-0 sm:p-0',
+          footer: 'shrink-0 border-t border-default bg-default px-4 py-3 sm:px-6'
         }"
       >
         <template #header>
@@ -766,25 +769,21 @@ function openPatientFile() {
                 color="neutral"
                 icon="i-lucide-x"
                 size="sm"
-                :aria-label="t('common.close', 'Cerrar')"
+                :aria-label="t('common.close', 'Close')"
                 @click="closeModal"
               />
             </div>
           </div>
         </template>
 
-        <div
-          :class="isMobile
-            ? 'h-full overflow-y-auto px-4 py-4'
-            : 'max-h-[65vh] overflow-y-auto pe-1'"
-        >
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
           <form
-            class="space-y-6"
+            class="space-y-5"
             @submit.prevent="handleSave"
           >
             <!-- Section 1: Paciente -->
-            <section class="space-y-3">
-              <div class="flex items-center gap-2 text-caption uppercase tracking-wide text-subtle">
+            <section class="space-y-3 rounded-lg border border-default p-3 sm:p-4">
+              <div class="flex items-center gap-2 text-sm font-semibold text-default">
                 <UIcon
                   name="i-lucide-user"
                   class="w-3.5 h-3.5"
@@ -808,13 +807,13 @@ function openPatientFile() {
             </section>
 
             <!-- Section 2: Cuándo (date + time + duration chips) -->
-            <section class="space-y-3">
-              <div class="flex items-center gap-2 text-caption uppercase tracking-wide text-subtle">
+            <section class="space-y-3 rounded-lg border border-default p-3 sm:p-4">
+              <div class="flex items-center gap-2 text-sm font-semibold text-default">
                 <UIcon
                   name="i-lucide-calendar-clock"
                   class="w-3.5 h-3.5"
                 />
-                {{ t('appointments.when', 'Cuándo') }}
+                {{ t('appointments.when', 'When') }}
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <UFormField
@@ -823,6 +822,7 @@ function openPatientFile() {
                 >
                   <UInput
                     v-model="formData.date"
+                    class="w-full"
                     type="date"
                     :size="isMobile ? 'lg' : 'md'"
                     icon="i-lucide-calendar"
@@ -835,6 +835,7 @@ function openPatientFile() {
                 >
                   <UInput
                     v-model="formData.startTime"
+                    class="w-full"
                     type="time"
                     :size="isMobile ? 'lg' : 'md'"
                     icon="i-lucide-clock"
@@ -865,17 +866,18 @@ function openPatientFile() {
             </section>
 
             <!-- Section 3: Dónde + quién (cabinet + professional) -->
-            <section class="space-y-3">
-              <div class="flex items-center gap-2 text-caption uppercase tracking-wide text-subtle">
+            <section class="space-y-3 rounded-lg border border-default p-3 sm:p-4">
+              <div class="flex items-center gap-2 text-sm font-semibold text-default">
                 <UIcon
                   name="i-lucide-map-pin"
                   class="w-3.5 h-3.5"
                 />
-                {{ t('appointments.whereWho', 'Gabinete y profesional') }}
+                {{ t('appointments.whereWho', 'Room and professional') }}
               </div>
               <UFormField :label="t('appointments.cabinet')">
                 <USelect
                   v-model="formData.cabinet"
+                  class="w-full"
                   :items="cabinetOptions"
                   value-key="value"
                   label-key="label"
@@ -920,7 +922,7 @@ function openPatientFile() {
               v-if="isEditMode && appointment?.id"
               class="space-y-3"
             >
-              <div class="flex items-center gap-2 text-caption uppercase tracking-wide text-subtle">
+              <div class="flex items-center gap-2 text-sm font-semibold text-default">
                 <UIcon
                   name="i-lucide-sticky-note"
                   class="w-3.5 h-3.5"
@@ -932,11 +934,33 @@ function openPatientFile() {
                 :ctx="{ appointmentId: appointment.id, patientId: appointment.patient_id }"
               />
             </section>
+            <section v-if="!isEditMode && !autoSendEnabled && selectedPatient && confirmationButtons.length" class="rounded-lg border border-default px-3 py-2">
+              <div
+                v-if="!isEditMode && !autoSendEnabled && selectedPatient && confirmationButtons.length"
+                class="flex items-center gap-3 flex-wrap text-sm text-muted"
+              >
+                <span>{{ t('appointments.sendConfirmationEmail') }}:</span>
+                <label
+                  v-for="btn in confirmationButtons"
+                  :key="btn.channel"
+                  class="flex items-center gap-2"
+                  :class="btn.disabled ? 'opacity-60' : 'cursor-pointer'"
+                  :title="channelDisabledReason(btn.reason)"
+                >
+                  <UCheckbox
+                    :model-value="confirmationChannel === btn.channel"
+                    :disabled="btn.disabled"
+                    @update:model-value="(v: boolean | 'indeterminate') => confirmationChannel = v === true ? btn.channel : null"
+                  />
+                  <span>{{ t(`notifications.channels.${btn.channel}`) }}</span>
+                </label>
+              </div>
+            </section>
           </form>
         </div>
 
         <template #footer>
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
               <UButton
                 v-if="isEditMode && actionAppointment && !['completed', 'cancelled', 'no_show'].includes(actionAppointment.status) && can(PERMISSIONS.appointments.write)"
@@ -964,32 +988,8 @@ function openPatientFile() {
                 </UButton>
               </UDropdownMenu>
             </div>
-            <div class="flex flex-col-reverse sm:flex-row sm:items-center gap-2 sm:gap-3">
-              <!-- Send-confirmation channel controls surface inline on
-                   desktop, stack above on mobile so the primary action
-                   stays at the thumb. Hidden when auto-send is on: the
-                   appointment.scheduled event drives the send. -->
-              <div
-                v-if="!isEditMode && !autoSendEnabled && selectedPatient && confirmationButtons.length"
-                class="flex items-center gap-3 flex-wrap text-sm text-muted"
-              >
-                <span>{{ t('appointments.sendConfirmationEmail') }}:</span>
-                <label
-                  v-for="btn in confirmationButtons"
-                  :key="btn.channel"
-                  class="flex items-center gap-2"
-                  :class="btn.disabled ? 'opacity-60' : 'cursor-pointer'"
-                  :title="channelDisabledReason(btn.reason)"
-                >
-                  <UCheckbox
-                    :model-value="confirmationChannel === btn.channel"
-                    :disabled="btn.disabled"
-                    @update:model-value="(v: boolean | 'indeterminate') => confirmationChannel = v === true ? btn.channel : null"
-                  />
-                  <span>{{ t(`notifications.channels.${btn.channel}`) }}</span>
-                </label>
-              </div>
-              <div class="flex flex-col-reverse sm:flex-row gap-2">
+            <div class="ms-auto flex flex-wrap items-center justify-end gap-2">
+              <div class="flex items-center gap-2">
                 <UButton
                   variant="ghost"
                   color="neutral"

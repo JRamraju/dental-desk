@@ -24,7 +24,7 @@ const { format: formatMoney } = useCurrency()
 
 <template>
   <NuxtLink
-    to="/invoices?filter=overdue"
+    to="/invoices?overdue=1"
     class="block rounded-token-lg px-4 py-3 transition-[box-shadow] hover:ring-1 hover:ring-[var(--color-border-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
     :class="surfaceClass"
   >

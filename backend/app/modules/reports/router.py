@@ -36,6 +36,7 @@ from .schemas import (
     HoursByProfessional,
     IssuedTrend,
     NumberingGap,
+    OutstandingInvoiceTotals,
     OverdueInvoice,
     OverdueInvoiceList,
     PaymentMethodSummary,
@@ -85,6 +86,17 @@ async def get_billing_summary(
     """
     data = await BillingReportService.get_summary(db, ctx.clinic_id, date_from, date_to)
     return ApiResponse(data=BillingSummary(**data))
+
+
+@router.get("/billing/outstanding", response_model=ApiResponse[OutstandingInvoiceTotals])
+async def get_outstanding_invoices(
+    ctx: Annotated[ClinicContext, Depends(get_clinic_context)],
+    _: Annotated[None, Depends(require_permission("reports.billing.read"))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> ApiResponse[OutstandingInvoiceTotals]:
+    """All issued invoice receivables, including those not yet overdue."""
+    totals = await BillingReportService.get_outstanding_totals(db, ctx.clinic_id)
+    return ApiResponse(data=OutstandingInvoiceTotals(**totals))
 
 
 @router.get("/billing/overdue", response_model=OverdueInvoiceList)

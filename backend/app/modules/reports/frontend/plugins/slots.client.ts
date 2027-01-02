@@ -11,6 +11,13 @@ export default defineNuxtPlugin(() => {
   })
 
   registerSlot('dashboard.hero', {
+    id: 'reports.dashboard.outstandingHero',
+    component: defineAsyncComponent(() => import('../components/home/OutstandingHeroTile.vue')),
+    order: 25,
+    permission: PERMISSIONS.reports.billingRead
+  })
+
+  registerSlot('dashboard.hero', {
     id: 'reports.dashboard.overdueHero',
     component: defineAsyncComponent(() => import('../components/home/OverdueHeroTile.vue')),
     order: 30,

@@ -287,32 +287,7 @@ class BillingReportService:
         )
         totals = result.one()
 
-        from app.modules.billing.service import compute_paid_summaries_for_invoices
-
-        # ``total_pending`` is what the clinic's open receivables still owe:
-        # the aging buckets' rows (``open_receivables``: issued/partial, no
-        # history, no credit notes, each invoice netted with its own live
-        # credit notes, #1312) minus their imputed payments through the
-        # refund-aware helper the invoice page and the patient tab use
-        # (#690). An issued credit note is the patient's credit, not a
-        # negative receivable: summing it here cancelled other patients'
-        # unpaid invoices. An invoice paid past its net counts as 0, not as
-        # a negative that hides someone else's debt.
-        receivables = open_receivables(clinic_id)
-        net_by_invoice: dict[UUID, Decimal] = {
-            invoice_id: net
-            for invoice_id, net in await db.execute(select(receivables.c.id, receivables.c.net))
-        }
-        paid_by_invoice = await compute_paid_summaries_for_invoices(
-            db, clinic_id, list(net_by_invoice)
-        )
-        total_pending = sum(
-            (
-                max(Decimal("0"), net - paid_by_invoice[invoice_id][0])
-                for invoice_id, net in net_by_invoice.items()
-            ),
-            Decimal("0"),
-        )
+        total_pending = (await BillingReportService.get_outstanding_totals(db, clinic_id))["balance_due"]
 
         # Total paid in period for billed invoices. Computed from the
         # InvoicePayment link table — this represents the fiscal "cobrado
@@ -484,6 +459,25 @@ class BillingReportService:
             }
             for inv in invoices
         ]
+
+    @staticmethod
+    async def get_outstanding_totals(db: AsyncSession, clinic_id: UUID) -> dict[str, Any]:
+        """Unpaid issued invoice balances, independent of date range."""
+        from app.modules.billing.service import compute_paid_summaries_for_invoices
+
+        receivables = open_receivables(clinic_id)
+        net_by_invoice = dict(
+            (await db.execute(select(receivables.c.id, receivables.c.net))).all()
+        )
+        paid = await compute_paid_summaries_for_invoices(db, clinic_id, list(net_by_invoice))
+        balances = [
+            max(Decimal("0"), net - paid[invoice_id][0])
+            for invoice_id, net in net_by_invoice.items()
+        ]
+        return {
+            "count": sum(balance > 0 for balance in balances),
+            "balance_due": sum(balances, Decimal("0")),
+        }
 
     @staticmethod
     async def get_overdue_totals(db: AsyncSession, clinic_id: UUID) -> dict[str, Any]:

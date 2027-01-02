@@ -70,6 +70,12 @@ class ProfessionalBillingSummary(BaseModel):
     invoice_count: int
 
 
+class OutstandingInvoiceTotals(BaseModel):
+    """All outstanding issued invoice balances, including not-yet-due."""
+    count: int
+    balance_due: Decimal
+
+
 class OverdueInvoice(BaseModel):
     """Overdue invoice item."""
 

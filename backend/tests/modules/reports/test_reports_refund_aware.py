@@ -114,6 +114,7 @@ async def _four_surfaces(db: AsyncSession, clinic_id, patient_id, invoice_id):
         "invoice_page": balance,
         "patient_tab": patient_tab["balance_pending"],
         "clinic_summary": summary["total_pending"],
+        "dashboard_outstanding": (await BillingReportService.get_outstanding_totals(db, clinic_id))["balance_due"],
         "overdue_row": row["balance_due"],
     }
 
@@ -137,6 +138,7 @@ async def test_a_full_refund_restores_the_balance_everywhere(
         "invoice_page": Decimal("100.00"),
         "patient_tab": Decimal("100.00"),
         "clinic_summary": Decimal("100.00"),
+        "dashboard_outstanding": Decimal("100.00"),
         "overdue_row": Decimal("100.00"),
     }
 

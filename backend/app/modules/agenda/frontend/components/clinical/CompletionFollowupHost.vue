@@ -27,6 +27,7 @@ const shouldRender = computed(() => open.value && entries.value.length > 0)
   <UModal
     :open="shouldRender"
     :title="t('appointments.followup.title')"
+    :ui="{ content: 'sm:max-w-xl max-h-[calc(100dvh-2rem)] overflow-hidden flex flex-col', body: 'min-h-0 overflow-y-auto', footer: 'shrink-0' }"
     @update:open="(v: boolean) => { if (!v) dismiss() }"
   >
     <template #body>
