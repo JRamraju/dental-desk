@@ -209,9 +209,8 @@ watch(() => formState.password, () => {
           name="password"
           :error="passwordError || undefined"
         >
-          <UInput
+          <PasswordInput
             v-model="formState.password"
-            type="password"
             class="w-full"
             :placeholder="t('auth.password')"
             icon="i-lucide-lock"

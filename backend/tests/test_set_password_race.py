@@ -104,3 +104,30 @@ async def test_a_request_waiting_on_the_row_sees_the_link_already_used(
         "/api/v1/auth/login", data={"username": "race@example.com", "password": "LatePassword123!"}
     )
     assert refused.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_reset_link_preflight_is_non_consuming_and_rejects_used_token(
+    client: AsyncClient, auth_headers: dict, test_clinic
+) -> None:
+    _, token = await _invited(client, auth_headers)
+    check = "/api/v1/auth/set-password/validate"
+    payload = {"token": token}
+    for _ in range(2):
+        valid = await client.post(check, json=payload)
+        assert valid.status_code == 204, valid.text
+        assert "no-store" in valid.headers["cache-control"]
+
+    malformed = await client.post(check, json={"token": "invalid"})
+    assert malformed.status_code == 400
+    changed = await client.post(
+        "/api/v1/auth/set-password", json={**payload, "password": "Abcd123!"}
+    )
+    assert changed.status_code == 200, changed.text
+    used = await client.post(check, json=payload)
+    assert used.status_code == 400, used.text
+    assert "already been used" in used.text
+    retry = await client.post(
+        "/api/v1/auth/set-password", json={**payload, "password": "Efgh456!"}
+    )
+    assert retry.status_code == 400, retry.text

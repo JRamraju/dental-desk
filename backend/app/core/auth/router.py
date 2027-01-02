@@ -52,6 +52,7 @@ from .schemas import (
     ClinicMetadataUpdate,
     ClinicResponse,
     InviteLinkResponse,
+    InviteTokenRequest,
     MeResponse,
     ProfessionalResponse,
     SetPasswordRequest,
@@ -719,6 +720,46 @@ async def create_user_invite_link(
     return ApiResponse(data=InviteLinkResponse(token=token, expires_at=expires_at))
 
 
+async def _validated_invite_user(
+    db: AsyncSession, token: str, *, lock: bool = False
+) -> User:
+    """Validate the signed token and current account version; lock on consume."""
+    invalid = HTTPException(
+        status_code=400,
+        detail="This password reset link has already been used, expired, or is invalid. Request a new link.",
+        headers={"Cache-Control": "no-store"},
+    )
+    try:
+        payload = decode_token(token)
+        if payload.get("type") != "invite" or not payload.get("sub"):
+            raise invalid
+        user_id = UUID(payload["sub"])
+    except (JWTError, ValueError, TypeError):
+        raise invalid from None
+    query = select(User).where(User.id == user_id).execution_options(populate_existing=True)
+    if lock:
+        query = query.options(selectinload(User.memberships)).with_for_update(of=User)
+    user = await db.scalar(query)
+    if user is None or not user.is_active or payload.get("token_version", 0) != user.token_version:
+        raise invalid
+    return user
+
+
+@router.post("/set-password/validate", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("30/minute")
+async def validate_password_reset_link(
+    request: Request,
+    response: Response,
+    data: InviteTokenRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Response:
+    """Check whether a reset link is still usable without changing any state."""
+    await _validated_invite_user(db, data.token)
+    no_store(response)
+    response.status_code = status.HTTP_204_NO_CONTENT
+    return response
+
+
 @router.post(
     "/set-password",
     response_model=TokenResponse | MfaChallengeResponse,
@@ -736,28 +777,8 @@ async def set_password_from_invite(
     Single use — bumping ``token_version`` invalidates the token (and any
     older session). Public endpoint, rate limited.
     """
-    try:
-        payload = decode_token(data.token)
-    except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired link"
-        ) from None
-    if payload.get("type") != "invite" or not payload.get("sub"):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid link")
-
-    # Lock the row and re-read it: two requests carrying the same token would
-    # otherwise both read version N, both pass and both commit N+1. The one
-    # that waits sees the bumped version and gets the "used link" answer.
-    result = await db.execute(
-        select(User)
-        .options(selectinload(User.memberships))
-        .where(User.id == UUID(payload["sub"]))
-        .with_for_update(of=User)
-        .execution_options(populate_existing=True)
-    )
-    user = result.scalar_one_or_none()
-    if user is None or not user.is_active or payload.get("token_version", 0) != user.token_version:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or used link")
+    # Recheck under a row lock; a prior UI preflight cannot authorize a write.
+    user = await _validated_invite_user(db, data.token, lock=True)
 
     is_valid, error_msg = validate_password_strength(data.password)
     if not is_valid:
@@ -765,6 +786,7 @@ async def set_password_from_invite(
 
     user.password_hash = hash_password(data.password)
     user.token_version += 1
+    await revoke_all_for_user(db, user.id)
     return await _finish_primary_auth(request, response, db, user)
 
 

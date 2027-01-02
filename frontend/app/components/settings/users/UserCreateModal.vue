@@ -255,9 +255,8 @@ const expiresLabel = computed(() =>
             :label="t('common.password')"
             :help="t('settings.invite.passwordOptionalHelp')"
           >
-            <UInput
+            <PasswordInput
               v-model="form.password"
-              type="password"
               class="w-full"
               autocomplete="new-password"
               :placeholder="t('settings.invite.passwordOptionalPlaceholder')"

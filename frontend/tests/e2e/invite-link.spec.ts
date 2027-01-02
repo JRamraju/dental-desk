@@ -31,7 +31,13 @@ test.describe('invite link', () => {
     const page = await ctx.newPage()
     await page.goto(url)
     await page.waitForLoadState('networkidle') // hydrate before typing
-    await page.locator('input[name="password"]').fill('Invitee12345!')
+    const passwordInput = page.locator('input[name="password"]')
+    await passwordInput.fill('Invitee12345!')
+    await expect(passwordInput).toHaveAttribute('type', 'password')
+    await page.getByRole('button', { name: 'Show password', exact: true }).first().click()
+    await expect(passwordInput).toHaveAttribute('type', 'text')
+    await page.getByRole('button', { name: 'Hide password', exact: true }).click()
+    await expect(passwordInput).toHaveAttribute('type', 'password')
     await page.locator('input[name="passwordConfirm"]').fill('Invitee12345!')
     await page.getByRole('button', { name: /guardar y entrar|save and sign in/i }).click()
     await page.waitForURL(u => u.pathname === '/', { timeout: 15_000 })
@@ -40,10 +46,9 @@ test.describe('invite link', () => {
     // Link is single use
     await page.goto(url)
     await page.waitForLoadState('networkidle')
-    await page.locator('input[name="password"]').fill('Invitee12345!')
-    await page.locator('input[name="passwordConfirm"]').fill('Invitee12345!')
-    await page.getByRole('button', { name: /guardar y entrar|save and sign in/i }).click()
-    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('alert')).toContainText(/already been used|expired|invalid/i)
+    await expect(page.locator('input[name="password"]')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /guardar y entrar|save and sign in/i })).toHaveCount(0)
     await ctx.close()
 
     // Cleanup: delete the invitee. The admin session is an HttpOnly

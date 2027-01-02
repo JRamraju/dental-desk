@@ -29,7 +29,7 @@ function walk(dir: string, out: string[] = []): string[] {
 // Opening tag, quote-aware so `=>` inside a handler does not end it early.
 const FORM = /<form\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g
 // A static `type="password"` or a show/hide toggle such as `:type="show ? 'text' : 'password'"`.
-const PASSWORD_INPUT = /(?:^|\s)type="password"|(?:^|\s):type="[^"]*'password'[^"]*"/
+const PASSWORD_INPUT = /<PasswordInput\b|(?:^|\s)type="password"|(?:^|\s):type="[^"]*'password'[^"]*"/
 
 describe('every form holding a password submits by POST', () => {
   const forms: { where: string, attrs: string }[] = []

@@ -214,10 +214,15 @@ class ChangePasswordRequest(BaseModel):
     new_password: SecretStr
 
 
-class SetPasswordRequest(BaseModel):
-    """Consume an invite token and set the account password."""
+class InviteTokenRequest(BaseModel):
+    """Validate an invite without consuming it."""
 
     token: str
+
+
+class SetPasswordRequest(InviteTokenRequest):
+    """Consume an invite token and set the account password."""
+
     password: str = Field(min_length=8)
 
 

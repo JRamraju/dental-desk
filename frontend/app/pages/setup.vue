@@ -373,9 +373,8 @@ async function onSubmit() {
           name="password"
           :error="errors.password || undefined"
         >
-          <UInput
+          <PasswordInput
             v-model="form.password"
-            type="password"
             class="w-full"
             icon="i-lucide-lock"
             autocomplete="new-password"
@@ -389,9 +388,8 @@ async function onSubmit() {
           name="passwordConfirm"
           :error="errors.passwordConfirm || undefined"
         >
-          <UInput
+          <PasswordInput
             v-model="form.passwordConfirm"
-            type="password"
             class="w-full"
             icon="i-lucide-lock"
             autocomplete="new-password"

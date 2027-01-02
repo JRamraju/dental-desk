@@ -52,14 +52,14 @@ async function submit() {
       <form id="staff-change-password" method="post" class="space-y-4" @submit.prevent="submit">
         <p class="text-sm text-muted">Changing your password signs you out on all devices.</p>
         <UFormField label="Current password">
-          <UInput v-model="currentPassword" type="password" autocomplete="current-password" class="w-full" :disabled="busy" required />
+          <PasswordInput v-model="currentPassword" autocomplete="current-password" class="w-full" :disabled="busy" required />
         </UFormField>
         <UFormField label="New password" :error="newPassword && newPassword === currentPassword ? 'Choose a different password' : undefined">
-          <UInput v-model="newPassword" type="password" autocomplete="new-password" class="w-full" :disabled="busy" required />
+          <PasswordInput v-model="newPassword" autocomplete="new-password" class="w-full" :disabled="busy" required />
           <PasswordRequirements :password="newPassword" />
         </UFormField>
         <UFormField label="Confirm new password" :error="confirmation && confirmation !== newPassword ? 'Passwords do not match' : undefined">
-          <UInput v-model="confirmation" type="password" autocomplete="new-password" class="w-full" :disabled="busy" required />
+          <PasswordInput v-model="confirmation" autocomplete="new-password" class="w-full" :disabled="busy" required />
         </UFormField>
         <p v-if="error" role="alert" class="text-sm text-error">{{ error }}</p>
       </form>

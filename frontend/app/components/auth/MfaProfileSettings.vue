@@ -77,9 +77,8 @@ async function submit() {
       @submit.prevent="submit"
     >
       <UFormField :label="t('setup.password')">
-        <UInput
+        <PasswordInput
           v-model="password"
-          type="password"
           autocomplete="current-password"
           required
         />
