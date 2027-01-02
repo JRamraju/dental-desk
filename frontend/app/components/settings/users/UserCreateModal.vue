@@ -10,13 +10,14 @@
 import type { UserCreate, UserRole } from '~/types'
 import { intlLocale } from '~/utils/intlLocale'
 import { isStrongPassword } from '~/utils/passwordPolicy'
+import { staffEmailFormatValid } from '~/utils/staffEmail'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void, (e: 'saved'): void }>()
 
 const { t, locale } = useI18n()
 const toast = useToast()
-const { availableRoles, createUser, createInviteLink } = useUsers()
+const { availableRoles, createUser, createInviteLink, error: usersError } = useUsers()
 
 const isOpen = computed({
   get: () => props.open,
@@ -33,6 +34,14 @@ const isCreating = ref(false)
 const form = ref({ email: '', password: '', first_name: '', last_name: '', professional_id: '' })
 const role = ref<UserRole>('dentist')
 const isProfessional = ref(true)
+const emailTouched = ref(false)
+const submitError = ref('')
+const emailValid = computed(() => staffEmailFormatValid(form.value.email))
+const emailError = computed(() => {
+  if (!emailTouched.value && !form.value.email) return ''
+  if (!form.value.email.trim()) return t('auth.emailRequired')
+  return emailValid.value ? '' : t('auth.emailInvalid')
+})
 
 // The switch follows the role (dentist/hygienist → professional) but the
 // admin can override it — a solo admin-dentist ticks it manually.
@@ -48,15 +57,23 @@ watch(() => props.open, (open) => {
   isProfessional.value = true
   invite.value = null
   copied.value = false
+  emailTouched.value = false
+  submitError.value = ''
 })
 
 async function submit() {
-  if (isCreating.value || (form.value.password && !isStrongPassword(form.value.password))) return
+  emailTouched.value = true
+  submitError.value = ''
+  if (isCreating.value || !emailValid.value || (form.value.password && !isStrongPassword(form.value.password))) return
+  if (!form.value.first_name.trim() || !form.value.last_name.trim()) {
+    submitError.value = 'First name and last name are required.'
+    return
+  }
   isCreating.value = true
   const data: UserCreate = {
-    email: form.value.email,
-    first_name: form.value.first_name,
-    last_name: form.value.last_name,
+    email: form.value.email.trim().toLowerCase(),
+    first_name: form.value.first_name.trim(),
+    last_name: form.value.last_name.trim(),
     role: role.value,
     is_professional: isProfessional.value
   }
@@ -66,7 +83,10 @@ async function submit() {
   }
   const user = await createUser(data)
   isCreating.value = false
-  if (!user) return
+  if (!user) {
+    submitError.value = usersError.value ?? t('settings.errors.createUser')
+    return
+  }
   emit('saved')
   if (data.password) {
     isOpen.value = false
@@ -186,13 +206,19 @@ const expiresLabel = computed(() =>
             </UFormField>
           </div>
 
-          <UFormField :label="t('common.email')">
+          <UFormField :label="t('common.email')" name="email" :error="emailError || undefined">
             <UInput
               v-model="form.email"
               type="email"
+              autocomplete="email"
               class="w-full"
               required
+              @blur="emailTouched = true"
             />
+            <div v-if="emailValid" class="mt-1 flex items-center gap-1 text-xs text-success">
+              <UIcon name="i-lucide-check-circle" aria-hidden="true" />
+              <span>Valid email format</span>
+            </div>
           </UFormField>
 
           <UFormField :label="t('common.role')">
@@ -240,6 +266,9 @@ const expiresLabel = computed(() =>
           </UFormField>
           </div>
 
+          <div v-if="submitError" role="alert" class="shrink-0 max-h-24 overflow-y-auto border-t border-default px-4 py-2 text-sm text-error sm:px-6">
+            {{ submitError }}
+          </div>
           <div class="flex shrink-0 justify-end gap-2 border-t border-default bg-default p-4 sm:px-6">
             <UButton
               type="button"
@@ -252,7 +281,7 @@ const expiresLabel = computed(() =>
             <UButton
               type="submit"
               :loading="isCreating"
-              :disabled="isCreating || (!!form.password && !isStrongPassword(form.password))"
+              :disabled="isCreating || !emailValid || (!!form.password && !isStrongPassword(form.password))"
               :icon="form.password ? undefined : 'i-lucide-link'"
             >
               {{ form.password ? t('settings.createUser') : t('settings.invite.createAndLink') }}

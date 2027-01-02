@@ -1,5 +1,5 @@
 import type { User, UserCreate, UserRole, UserUpdate, PaginatedResponse, ApiResponse } from '~/types'
-import { errorMessage } from '~/utils/error'
+import { errorDetail, errorMessage } from '~/utils/error'
 import { userValidationDetail } from '~/utils/userUpdate'
 
 export interface ClinicUser {
@@ -75,7 +75,7 @@ export function useUsers() {
           color: 'error'
         })
       } else if (fetchError.statusCode === 422) {
-        error.value = errorMessage(e, t('settings.errors.invalidData'))
+        error.value = userValidationDetail(e) ?? errorDetail(e) ?? t('settings.errors.invalidData')
         toast.add({
           title: t('common.error'),
           description: error.value,
@@ -89,7 +89,8 @@ export function useUsers() {
           color: 'error'
         })
       }
-      console.error('Failed to create user:', e)
+      // Do not log the raw validation response: FastAPI may echo password input.
+      console.warn('Failed to create user', { status: fetchError.statusCode })
       return null
     } finally {
       isLoading.value = false
