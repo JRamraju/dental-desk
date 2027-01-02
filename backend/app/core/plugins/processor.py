@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -552,7 +553,7 @@ def _alembic_cmd(args: list[str]) -> str | None:
         # should raise this explicitly rather than silently hanging the
         # lifespan startup.
         subprocess.run(
-            ["alembic", "-c", str(cfg_path), *args],
+            [sys.executable, "-m", "alembic", "-c", str(cfg_path), *args],
             cwd=str(backend_root),
             check=True,
             timeout=300,
