@@ -47,6 +47,7 @@ from .permissions import (
 from .rbac import granted_permissions_for, resolve_role_id
 from .schemas import (
     AuthResponse,
+    ChangePasswordRequest,
     ClinicMetadataResponse,
     ClinicMetadataUpdate,
     ClinicResponse,
@@ -461,6 +462,43 @@ async def refresh_token(
         user=UserResponse.model_validate(user),
         clinics=clinics,
     )
+
+
+@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("5/minute")
+async def change_password(
+    request: Request,
+    response: Response,
+    data: ChangePasswordRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    _: Annotated[None, Depends(block_in_demo)],
+) -> Response:
+    """Change only the signed-in account, and invalidate all old sessions."""
+    version = current_user.token_version
+    user = await db.scalar(
+        select(User).where(User.id == current_user.id)
+        .with_for_update(of=User).execution_options(populate_existing=True)
+    )
+    if user is None or not user.is_active or user.token_version != version:
+        raise HTTPException(status_code=401, detail="Please sign in again")
+    # A wrong current password is a form error, not an expired auth session.
+    if not verify_password(data.current_password.get_secret_value(), user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    new_password = data.new_password.get_secret_value()
+    valid, message = validate_password_strength(new_password)
+    if not valid:
+        raise HTTPException(status_code=422, detail=message)
+    if verify_password(new_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Choose a different new password")
+    user.password_hash = hash_password(new_password)
+    user.token_version += 1
+    await revoke_all_for_user(db, user.id)
+    await db.commit()
+    clear_session_cookies(response)
+    no_store(response)
+    response.status_code = status.HTTP_204_NO_CONTENT
+    return response
 
 
 @router.get("/me", response_model=ApiResponse[MeResponse])

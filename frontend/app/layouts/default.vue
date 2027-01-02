@@ -3,6 +3,7 @@ import { groupNavigationItems } from '~/utils/navigation'
 
 const { t } = useI18n()
 const auth = useAuth()
+const changePasswordOpen = ref(false)
 const clinic = useClinic()
 const { navigationItems, ensureLoaded } = useModules()
 const navigationBadges = useNavigationBadges()
@@ -438,6 +439,18 @@ function isActive(to: string): boolean {
           <HelpButton />
           <DensityToggle />
           <UColorModeButton />
+          <UButton
+            variant="ghost"
+            color="neutral"
+            size="sm"
+            icon="i-lucide-key-round"
+            aria-label="Change password"
+            title="Change password"
+            @click="changePasswordOpen = true"
+          >
+            <span class="hidden lg:inline">Change password</span>
+          </UButton>
+          <ChangePasswordModal v-model:open="changePasswordOpen" />
           <UButton
             variant="ghost"
             color="neutral"

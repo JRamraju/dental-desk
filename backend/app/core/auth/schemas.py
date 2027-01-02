@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
 
 # A staff login address. `EmailStr` lowercases only the domain, and the local
 # part is case-insensitive at every provider a clinic uses, so it is stored and
@@ -205,6 +205,13 @@ class InviteLinkResponse(BaseModel):
 
     token: str
     expires_at: datetime
+
+
+class ChangePasswordRequest(BaseModel):
+    """Authenticated staff member changing their own password."""
+
+    current_password: SecretStr
+    new_password: SecretStr
 
 
 class SetPasswordRequest(BaseModel):

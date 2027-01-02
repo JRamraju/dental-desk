@@ -368,15 +368,17 @@ async function handleDelete() {
             {{ user.is_active ? 'Archive' : 'Change to Active' }}
           </UButton>
           <UButton
-            v-if="user.is_active"
-            icon="i-lucide-link"
+            v-if="isAdmin && user.is_active"
+            icon="i-lucide-key-round"
             size="xs"
-            variant="ghost"
+            variant="soft"
             color="neutral"
-            :aria-label="t('settings.invite.rowAction')"
-            :title="t('settings.invite.rowAction')"
+            aria-label="Generate password reset link"
+            title="Generate password reset link"
             @click="openInvite(user)"
-          />
+          >
+            Reset password
+          </UButton>
           <UButton
             icon="i-lucide-pencil"
             size="xs"
@@ -429,7 +431,7 @@ async function handleDelete() {
                 class="w-5 h-5 text-primary-accent"
               />
               <h3 class="font-semibold text-default">
-                {{ t('settings.invite.linkTitle') }}
+                Password reset link
               </h3>
             </div>
           </template>

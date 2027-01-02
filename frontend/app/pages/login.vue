@@ -21,6 +21,31 @@ const formState = reactive({
 const errorMessage = ref('')
 const emailError = ref('')
 const passwordError = ref('')
+const forgotOpen = ref(false)
+const resetLink = ref('')
+const resetError = ref('')
+
+function openForgot() {
+  resetLink.value = ''
+  resetError.value = ''
+  forgotOpen.value = true
+}
+
+async function followResetLink() {
+  resetError.value = ''
+  try {
+    const url = new URL(resetLink.value.trim(), window.location.origin)
+    const token = url.searchParams.get('token')
+    if (url.origin !== window.location.origin || url.pathname !== '/set-password' || !token) {
+      throw new Error('Invalid local link')
+    }
+    resetLink.value = ''
+    forgotOpen.value = false
+    await navigateTo({ path: '/set-password', query: { token } })
+  } catch {
+    resetError.value = 'Enter a valid password reset link from this clinic application.'
+  }
+}
 
 function validate(): boolean {
   emailError.value = ''
@@ -205,8 +230,32 @@ watch(() => formState.password, () => {
         >
           {{ t('auth.loginButton') }}
         </UButton>
+        <UButton type="button" variant="link" block @click="openForgot">
+          Forgot password?
+        </UButton>
       </form>
     </UCard>
+
+    <UModal v-model:open="forgotOpen" title="Forgot password?">
+      <template #body>
+        <form method="post" class="space-y-4" @submit.prevent="followResetLink">
+          <p class="text-sm text-muted">
+            Ask an authorized clinic administrator to generate a password reset link in Settings → People → Clinic Users.
+            This local application does not send an automatic email or OTP.
+          </p>
+          <p class="text-sm text-muted">
+            Open the link on this computer while Dental Desk is running, or paste it below. Treat the link as a password.
+          </p>
+          <UFormField label="Password reset link" :error="resetError || undefined">
+            <UInput v-model="resetLink" type="password" autocomplete="off" class="w-full" required />
+          </UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton type="button" variant="ghost" @click="forgotOpen = false; resetLink = ''">Cancel</UButton>
+            <UButton type="submit" :disabled="!resetLink.trim()">Open reset link</UButton>
+          </div>
+        </form>
+      </template>
+    </UModal>
 
     <DemoCredentialsHint />
 
